@@ -77,6 +77,7 @@ canvas#fx{position:absolute;inset:0;width:1280px;height:720px;display:block}
 #skip{position:absolute;right:16px;top:14px;z-index:62;font-family:var(--mono);font-size:10px;letter-spacing:.2em;
   color:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.18);padding:6px 10px;border-radius:3px;
   opacity:0;transition:.3s;pointer-events:none}
+#skip{pointer-events:auto;cursor:pointer}
 #skip.on{opacity:1}
 
 /* ---------- HUD top/bottom ---------- */
@@ -382,9 +383,8 @@ function drawShard(cx,cy,w,h,color,seed){ctx.save();ctx.strokeStyle=color;ctx.fi
   ctx.save();ctx.translate(x+w-26,y+h*0.42);ctx.rotate(Math.PI/2);ctx.fillText('INSERT',0,0);ctx.restore();ctx.restore();}
 function drawDotMatrix(progress,formT){const gx0=180,gy0=120,gw=920,gh=470,sp=20;const cols=Math.floor(gw/sp),rows=Math.floor(gh/sp);ctx.save();
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const x=gx0+i*sp,y=gy0+j*sp;const cxp=cols/2,cyp=rows/2;const dd=Math.hypot(i-cxp,j-cyp)/Math.hypot(cxp,cyp);if(dd>=progress*1.2)continue;
-    const inWord=(j>rows*0.33&&j<rows*0.62);const hash=inWord&&((i*7+j*13+((i>>1)^(j>>1)))%5<2)&&formT>0.2;
-    if(hash){ctx.fillStyle='rgba(255,60,80,'+(0.55+0.45*formT)+')';ctx.font='700 15px JetBrains Mono';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('#',x,y);}
-    else{const a=0.18+0.14*Math.sin((i+j)*0.6+performance.now()*0.002);ctx.fillStyle='rgba(255,45,70,'+a+')';ctx.beginPath();ctx.arc(x,y,1.3,0,7);ctx.fill();}}ctx.restore();}
+    const a=Math.min(0.8,0.16+0.16*Math.sin((i+j)*0.6+performance.now()*0.002)+0.26*formT);
+    ctx.fillStyle='rgba(255,45,70,'+a+')';ctx.beginPath();ctx.arc(x,y,1.4+1.1*formT,0,7);ctx.fill();}ctx.restore();}
 
 /* ================= TIMELINE ================= */
 const T={emblem:[0,2400],matrix:[2300,3900],slots:[3800,5200],shard:[5000,6700],prog:[6700,8400],hud:[8300,13200],collapse:[13100,14400],finger:[14300,16400],button:[16300,18200]};
@@ -460,7 +460,7 @@ document.getElementById('gmark').innerHTML=''+
 function boot(){audioInit();if(AC.state==='suspended')AC.resume();startDrone();
   document.getElementById('gate').style.display='none';document.getElementById('skip').classList.add('on');
   running=true;t0=performance.now();requestAnimationFrame(frame);}
-document.getElementById('gate').addEventListener('click',boot);
+document.getElementById('gate').addEventListener('click',function(e){e.stopPropagation();boot();});
 
 /* ================= INTERACTION (hardened) ================= */
 function goSCLink(){
@@ -475,14 +475,18 @@ function goSCLink(){
 }
 const nlbtn=document.getElementById('nlbtn');
 ['click','touchend'].forEach(function(ev){nlbtn.addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();goSCLink();},{passive:false});});
-/* tap stage: skip the intro, or (once button is ready) activate SC-LINK — guarantees it works on any phone */
+/* tap stage ONLY activates SC-LINK once the button is ready (never skips the intro by accident) */
 function stageTap(e){
   if(!running)return;
   if(document.getElementById('hub').classList.contains('on'))return;
-  if(btnReady){goSCLink();return;}
-  t0=performance.now()-(T.button[0]+10); // fast-forward to the button
+  if(btnReady)goSCLink();
 }
 stage.addEventListener('click',stageTap);
+/* optional deliberate skip via the SKIP chip only */
+document.getElementById('skip').addEventListener('click',function(e){
+  e.stopPropagation();
+  if(running&&!btnReady&&!document.getElementById('hub').classList.contains('on'))t0=performance.now()-(T.button[0]+10);
+});
 
 /* ================= SC-LINK MODULES ================= */
 const MODULES=[
