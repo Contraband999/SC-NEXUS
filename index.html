@@ -73,13 +73,6 @@ canvas#fx{position:absolute;inset:0;width:1280px;height:720px;display:block}
   border:1px solid var(--line);padding:13px 26px;border-radius:3px;background:rgba(255,39,64,.06);animation:pulse 1.6s infinite}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(255,39,64,0)}50%{box-shadow:0 0 26px rgba(255,39,64,.5)}}
 
-/* skip hint */
-#skip{position:absolute;right:16px;top:14px;z-index:62;font-family:var(--mono);font-size:10px;letter-spacing:.2em;
-  color:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.18);padding:6px 10px;border-radius:3px;
-  opacity:0;transition:.3s;pointer-events:none}
-#skip{pointer-events:auto;cursor:pointer}
-#skip.on{opacity:1}
-
 /* ---------- HUD top/bottom ---------- */
 #topbar{position:absolute;top:18px;left:28px;right:28px;height:22px;z-index:30;
   display:flex;align-items:center;justify-content:space-between;
@@ -284,8 +277,7 @@ canvas#fx{position:absolute;inset:0;width:1280px;height:720px;display:block}
     <div class="tap"><span class="g-play"></span>TAP TO BOOT</div>
   </div>
 
-  <div id="skip">TAP TO SKIP</div>
-  <div id="hint">SC-NEXUS // contraband999</div>
+  <div id="hint">MADE BY PURO &lt;3 &nbsp;//&nbsp; SC-NEXUS</div>
 </div><!--/stage-->
 </div><!--/scaler-->
 
@@ -294,7 +286,7 @@ canvas#fx{position:absolute;inset:0;width:1280px;height:720px;display:block}
   <div id="hubtop"><span>ONYX_ONI CONTROLLER // SC-LINK ESTABLISHED</span><span>LINK STATUS: ONLINE</span></div>
   <div id="hubhead">
     <h2>SC-LINK <b>// MODULE REGISTRY</b></h2>
-    <div class="st">SC NEXUS v1.1<br>CONTRABAND999 // ONI</div>
+    <div class="st">SC NEXUS v1.2<br>MADE BY PURO &lt;3</div>
   </div>
   <div id="grid"></div>
 </div>
@@ -387,7 +379,7 @@ function drawDotMatrix(progress,formT){const gx0=180,gy0=120,gw=920,gh=470,sp=20
     ctx.fillStyle='rgba(255,45,70,'+a+')';ctx.beginPath();ctx.arc(x,y,1.4+1.1*formT,0,7);ctx.fill();}ctx.restore();}
 
 /* ================= TIMELINE ================= */
-const T={emblem:[0,2400],matrix:[2300,3900],slots:[3800,5200],shard:[5000,6700],prog:[6700,8400],hud:[8300,13200],collapse:[13100,14400],finger:[14300,16400],button:[16300,18200]};
+const T={emblem:[0,2400],matrix:[2300,3900],slots:[3800,5200],shard:[5000,6700],prog:[6700,8400],hud:[8300,13200],collapse:[13100,14400],button:[14900,16400]};
 let t0=0,running=false,btnReady=false,linked=false;
 const layers={slot:document.getElementById('slotScene'),prog:document.getElementById('progScene'),hud:document.getElementById('hudScene'),fin:document.getElementById('finalScene')};
 const fired={};function once(k,fn){if(!fired[k]){fired[k]=1;fn();}}
@@ -435,10 +427,8 @@ function frame(ts){
   if(inHud){hudTick(t-T.hud[0]);once('hud',()=>{impact(1.0);whoosh(0.6,true,0.5);startChatterLoop();});const pulse=0.5+0.5*Math.sin(t*0.004);drawEmblem(640,360,118,'rgba(255,39,64,'+(0.5+0.4*pulse)+')',10*pulse);}
   if(t>=T.collapse[0])once('collapse',()=>{stopChatterLoop();impact(1.0);whoosh(0.8,false,0.6);});
   layers.fin.classList.toggle('on',t>=T.collapse[0]);
-  if(t>=T.finger[0]&&t<T.button[1]+4000){const p=Math.min(1,(t-T.finger[0])/(T.finger[1]-T.finger[0]));const fadeOut=t>T.button[0]?Math.max(0,1-(t-T.button[0])/500):1;
-    if(fadeOut>0){ctx.globalAlpha=fadeOut;drawFingerprint(640,360,13,p,'#ff2740');ctx.globalAlpha=1;}once('finger',()=>whoosh(0.5,true,0.3));
-    if(p>=1)once('fingerok',()=>{tick(900,0.2,0.2,'sine');setTimeout(()=>tick(1300,0.2,0.2,'sine'),120);});}
-  if(t>=T.button[0])once('btn',()=>{document.getElementById('nlbtn').classList.add('show');btnReady=true;document.getElementById('skip').classList.remove('on');confirm2();});
+  if(t>=T.collapse[1]&&t<T.button[0])once('framehum',()=>whoosh(0.5,true,0.3));
+  if(t>=T.button[0])once('btn',()=>{document.getElementById('nlbtn').classList.add('show');btnReady=true;confirm2();});
   requestAnimationFrame(frame);
 }
 function mix(a,b,t){const pa=hex(a),pb=hex(b);return 'rgb('+Math.round(pa[0]+(pb[0]-pa[0])*t)+','+Math.round(pa[1]+(pb[1]-pa[1])*t)+','+Math.round(pa[2]+(pb[2]-pa[2])*t)+')';}
@@ -458,7 +448,7 @@ document.getElementById('gmark').innerHTML=''+
 
 /* ================= BOOT ================= */
 function boot(){audioInit();if(AC.state==='suspended')AC.resume();startDrone();
-  document.getElementById('gate').style.display='none';document.getElementById('skip').classList.add('on');
+  document.getElementById('gate').style.display='none';
   running=true;t0=performance.now();requestAnimationFrame(frame);}
 document.getElementById('gate').addEventListener('click',function(e){e.stopPropagation();boot();});
 
@@ -482,11 +472,6 @@ function stageTap(e){
   if(btnReady)goSCLink();
 }
 stage.addEventListener('click',stageTap);
-/* optional deliberate skip via the SKIP chip only */
-document.getElementById('skip').addEventListener('click',function(e){
-  e.stopPropagation();
-  if(running&&!btnReady&&!document.getElementById('hub').classList.contains('on'))t0=performance.now()-(T.button[0]+10);
-});
 
 /* ================= SC-LINK MODULES ================= */
 const MODULES=[
