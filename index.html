@@ -194,6 +194,31 @@ canvas#fx{position:absolute;inset:0;width:1280px;height:720px;display:block}
 .li .mut{color:rgba(255,255,255,.4);white-space:nowrap}
 .res{font-family:var(--mono);font-size:11px;line-height:1.7;color:var(--red-soft);white-space:pre-wrap;word-break:break-word;margin-top:8px}
 .ok{color:#4eff8a}.bad{color:#ff6b6b}
+/* multi-screen flow (gate / sc-link / operator), all in boot theme */
+#hub::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;opacity:.5;mix-blend-mode:multiply;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0,rgba(0,0,0,0) 2px,rgba(0,0,0,.14) 3px),radial-gradient(130% 100% at 50% 50%,transparent 60%,rgba(0,0,0,.5) 100%)}
+.screen{position:absolute;inset:0;z-index:2;display:none;flex-direction:column}
+.screen.on{display:flex}
+.scrcenter{align-items:center;justify-content:center;text-align:center;padding:24px}
+.g-emblem{width:90px;height:90px;margin-bottom:22px;filter:drop-shadow(0 0 20px rgba(255,39,64,.5))}
+.scr-title{font-weight:800;font-size:27px;letter-spacing:.14em}
+.scr-title b{color:var(--red);text-shadow:var(--glow)}
+.scr-sub{font-family:var(--mono);font-size:12px;letter-spacing:.3em;color:var(--red-soft);margin-top:10px}
+.code-ipt{margin-top:26px;width:240px;max-width:72vw;text-align:center;font-family:var(--mono);font-size:26px;letter-spacing:.42em;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;color:#fff;padding:14px 10px;outline:none;text-indent:.42em}
+.code-ipt:focus{border-color:var(--red);box-shadow:0 0 22px rgba(255,39,64,.4)}
+.code-err{min-height:16px;margin-top:10px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:#ff6b6b}
+.scx-btn.big{margin-top:18px;font-size:14px;padding:14px 32px;letter-spacing:.16em}
+.op-link{margin-top:26px;background:none;border:none;color:rgba(255,255,255,.4);font-family:var(--mono);font-size:11px;letter-spacing:.2em;cursor:pointer}
+.op-link:hover{color:var(--red-soft)}
+.scr-top{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;height:30px;margin:14px 18px 0;
+  background:linear-gradient(90deg,var(--red2),var(--red) 60%,var(--red-soft));color:#140305;font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:.12em;padding:0 12px;clip-path:polygon(0 0,100% 2px,100% 100%,0 100%);box-shadow:var(--glow)}
+.scr-top .lock{background:#140305;color:var(--red-soft);border:none;border-radius:4px;font-family:var(--mono);font-weight:700;font-size:10px;letter-spacing:.1em;padding:5px 11px;cursor:pointer}
+.scr-top .lock:hover{color:#fff}
+.tabsrow{flex:0 0 auto;display:flex;gap:6px;padding:10px 18px 0;overflow-x:auto}
+.panesrow{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;border-top:1px solid var(--line);margin:0 18px;padding:16px 2px 40px}
+.li .tag2{color:var(--red-soft);font-size:9px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.builtin{color:#ffd36b!important}
 
 #hint{position:absolute;right:14px;bottom:12px;z-index:62;font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.35);letter-spacing:.1em}
 
@@ -273,65 +298,111 @@ canvas#fx{position:absolute;inset:0;width:1280px;height:720px;display:block}
 </div><!--/stage-->
 </div><!--/scaler-->
 
-<!-- SC-LINK THEMED OPERATOR PANEL (outside scaler: full screen) -->
+<!-- SC-LINK FLOW: gate -> sc-link apps -> operator gate -> operator panel -->
 <div id="hub">
-  <div id="hubtop"><span>ONYX_ONI CONTROLLER // SC-LINK ESTABLISHED</span><span id="linkStatus">MADE BY PURO &lt;3</span></div>
-  <div id="hubhead">
-    <h2>SC-LINK <b>// OPERATOR</b></h2>
-    <div id="wsrow"><span>WORKSPACE</span><input id="wsInput" class="scx-ipt" placeholder="sync code" maxlength="40"><button class="scx-btn ghost" id="wsSet">Set</button></div>
+
+  <!-- ACCESS GATE -->
+  <div class="screen scrcenter on" id="scrGate">
+    <svg class="g-emblem" viewBox="0 0 100 100" id="gateEmblem"></svg>
+    <div class="scr-title">SC-LINK <b>// ACCESS</b></div>
+    <div class="scr-sub">ENTER ACCESS CODE</div>
+    <input id="codeInput" class="code-ipt" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="----">
+    <div class="code-err" id="codeErr"></div>
+    <button class="scx-btn big" id="codeSubmit">UNLOCK</button>
+    <button class="op-link" id="toOpGate">// OPERATOR ACCESS</button>
   </div>
-  <div id="tabs">
-    <div class="tab on" data-pane="scan">SCAN</div>
-    <div class="tab" data-pane="links">LINKS</div>
-    <div class="tab" data-pane="access">ACCESS</div>
-    <div class="tab" data-pane="ops">OPS</div>
-  </div>
-  <div id="panes">
-    <!-- SCAN -->
-    <div class="pane on" id="pane-scan">
-      <div class="card"><div class="cut"></div><h3>Device scan</h3><p class="note">Full diagnostic of this device &mdash; hardware, browser, network &amp; ISP.</p>
-        <button class="scx-btn" id="scanRun">Run scan</button><div class="res" id="scanOut"></div></div>
-      <div class="card"><div class="cut"></div><h3>SC2 ISP</h3><p class="note">ISP process link &mdash; copy &amp; share. Scan registry below.</p>
-        <div class="frow"><input class="scx-ipt" id="ispLink" readonly onclick="this.select()"><button class="scx-btn" id="ispCopy">Copy</button><button class="scx-btn ghost" id="ispRefresh">Refresh logs</button></div>
-        <div class="list" id="ispLogs"><p class="note">No logs loaded.</p></div></div>
+
+  <!-- SC-LINK APPS -->
+  <div class="screen" id="scrLink">
+    <div class="scr-top"><span>SC-LINK // CONNECTED</span><button class="lock" id="linkLock">LOCK</button></div>
+    <div class="tabsrow" id="tabsLink">
+      <div class="tab on" data-ltab="scan">SCAN</div>
+      <div class="tab" data-ltab="tracker">TRACKER</div>
+      <div class="tab" data-ltab="error">ERROR</div>
+      <div class="tab" data-ltab="isp">SC2 ISP</div>
     </div>
-    <!-- LINKS -->
-    <div class="pane" id="pane-links">
-      <div class="card"><div class="cut"></div><h3>Tracker link</h3><p class="note">Create a redirect/tracker link. Logs visitor IP, ISP &amp; device, then redirects.</p>
-        <div class="frow"><input class="scx-ipt" id="trkDest" placeholder="Destination URL (https://&hellip;)"><button class="scx-btn" id="trkCreate">Create</button></div>
-        <div class="res" id="trkResult"></div>
-        <div class="frow" style="margin-top:10px"><button class="scx-btn ghost" id="trkRefresh">Refresh list</button></div>
-        <div class="list" id="trkList"><p class="note">Set a workspace, then refresh.</p></div></div>
-      <div class="card"><div class="cut"></div><h3>Error link (trap)</h3><p class="note">Generate a fake 404 trap link. Visitors are logged.</p>
-        <div class="frow"><button class="scx-btn" id="trapCreate">Generate trap link</button><button class="scx-btn ghost" id="trapRefresh">Refresh list</button></div>
-        <div class="res" id="trapResult"></div>
-        <div class="list" id="trapList"><p class="note">Set a workspace, then refresh.</p></div></div>
-    </div>
-    <!-- ACCESS -->
-    <div class="pane" id="pane-access">
-      <div class="card"><div class="cut"></div><h3>SC NEXUS passwords</h3><p class="note">Separate SC-NEXUS access codes (own namespace). Add, toggle, or verify.</p>
-        <div class="frow"><input class="scx-ipt" id="passNew" placeholder="New password&hellip;" maxlength="32"><button class="scx-btn" id="passAdd">Add</button></div>
-        <div class="frow"><input class="scx-ipt" id="passUse" placeholder="Use a password&hellip;" maxlength="32"><button class="scx-btn ghost" id="passCheck">Use</button></div>
-        <div class="res" id="passResult"></div>
-        <div class="list" id="passList"><p class="note">Loading&hellip;</p></div></div>
-      <div class="card"><div class="cut"></div><h3>Banned devices</h3><p class="note">Devices blocked from access.</p>
-        <div class="frow"><button class="scx-btn ghost" id="banRefresh">Refresh</button><button class="scx-btn ghost" id="banClear">Clear all</button></div>
-        <div class="list" id="banList"><p class="note">No bans loaded.</p></div></div>
-    </div>
-    <!-- OPS -->
-    <div class="pane" id="pane-ops">
-      <div class="card"><div class="cut"></div><h3>Send alert</h3><p class="note">Send an email alert through the SC alert channel.</p>
-        <div class="frow"><input class="scx-ipt" id="alSubj" placeholder="Subject"></div>
-        <div class="frow"><input class="scx-ipt" id="alBody" placeholder="Message"></div>
-        <button class="scx-btn" id="alSend">Send alert</button><div class="res" id="alResult"></div></div>
-      <div class="card"><div class="cut"></div><h3>Operator log</h3>
-        <div class="frow"><button class="scx-btn ghost" id="oplogRefresh">Refresh</button></div>
-        <div class="list" id="opLog"><p class="note">Not loaded.</p></div></div>
-      <div class="card"><div class="cut"></div><h3>Access log</h3>
-        <div class="frow"><button class="scx-btn ghost" id="axRefresh">Refresh</button></div>
-        <div class="list" id="axLog"><p class="note">Not loaded.</p></div></div>
+    <div class="panesrow">
+      <div class="pane on" id="ltab-scan">
+        <div class="card"><div class="cut"></div><h3>Device scan</h3><p class="note">Diagnostic of this device &mdash; hardware, browser, network &amp; ISP.</p>
+          <button class="scx-btn" id="scanRun">Run scan</button><div class="res" id="scanOut"></div></div>
+      </div>
+      <div class="pane" id="ltab-tracker">
+        <div class="card"><div class="cut"></div><h3>Tracker link</h3><p class="note">Create a redirect/tracker link. Logs visitor IP, ISP &amp; device, then redirects. Workspace: <span id="trkWs" class="builtin"></span></p>
+          <div class="frow"><input class="scx-ipt" id="trkDest" placeholder="Destination URL (https://&hellip;)"><button class="scx-btn" id="trkCreate">Create</button></div>
+          <div class="res" id="trkResult"></div>
+          <div class="frow" style="margin-top:10px"><button class="scx-btn ghost" id="trkRefresh">Refresh list</button></div>
+          <div class="list" id="trkList"><p class="note">Loading&hellip;</p></div></div>
+      </div>
+      <div class="pane" id="ltab-error">
+        <div class="card"><div class="cut"></div><h3>Error link (trap)</h3><p class="note">Generate a fake 404 trap link. Visitors are logged.</p>
+          <div class="frow"><button class="scx-btn" id="trapCreate">Generate trap link</button><button class="scx-btn ghost" id="trapRefresh">Refresh list</button></div>
+          <div class="res" id="trapResult"></div>
+          <div class="list" id="trapList"><p class="note">Loading&hellip;</p></div></div>
+      </div>
+      <div class="pane" id="ltab-isp">
+        <div class="card"><div class="cut"></div><h3>SC2 ISP</h3><p class="note">ISP process link &mdash; copy &amp; share. Scan registry below.</p>
+          <div class="frow"><input class="scx-ipt" id="ispLink" readonly onclick="this.select()"><button class="scx-btn" id="ispCopy">Copy</button><button class="scx-btn ghost" id="ispRefresh">Refresh logs</button></div>
+          <div class="list" id="ispLogs"><p class="note">No logs loaded.</p></div></div>
+      </div>
     </div>
   </div>
+
+  <!-- OPERATOR GATE -->
+  <div class="screen scrcenter" id="scrOpGate">
+    <svg class="g-emblem" viewBox="0 0 100 100" id="opEmblem"></svg>
+    <div class="scr-title">OPERATOR <b>// ACCESS</b></div>
+    <div class="scr-sub">ENTER OPERATOR CODE</div>
+    <input id="opCodeInput" class="code-ipt" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="----">
+    <div class="code-err" id="opCodeErr"></div>
+    <button class="scx-btn big" id="opCodeSubmit">UNLOCK</button>
+    <button class="op-link" id="backToGate">// BACK</button>
+  </div>
+
+  <!-- OPERATOR PANEL -->
+  <div class="screen" id="scrOp">
+    <div class="scr-top"><span>OPERATOR // CONTROL</span><button class="lock" id="opLock">LOCK</button></div>
+    <div class="tabsrow" id="tabsOp">
+      <div class="tab on" data-otab="pass">PASSWORDS</div>
+      <div class="tab" data-otab="bans">BANS</div>
+      <div class="tab" data-otab="links">LINKS</div>
+      <div class="tab" data-otab="alerts">ALERTS</div>
+      <div class="tab" data-otab="logs">LOGS</div>
+    </div>
+    <div class="panesrow">
+      <div class="pane on" id="otab-pass">
+        <div class="card"><div class="cut"></div><h3>Access codes</h3><p class="note">Codes that open SC-LINK. <span class="builtin">0653</span> is built-in and always active. Add, disable or delete the rest.</p>
+          <div class="frow"><input class="scx-ipt" id="passNew" placeholder="New access code&hellip;" maxlength="32"><button class="scx-btn" id="passAdd">Add code</button></div>
+          <div class="res" id="passResult"></div>
+          <div class="list" id="passList"><p class="note">Loading&hellip;</p></div></div>
+      </div>
+      <div class="pane" id="otab-bans">
+        <div class="card"><div class="cut"></div><h3>Banned devices</h3><p class="note">Devices blocked from access.</p>
+          <div class="frow"><button class="scx-btn ghost" id="banRefresh">Refresh</button><button class="scx-btn ghost" id="banClear">Clear all</button></div>
+          <div class="list" id="banList"><p class="note">No bans loaded.</p></div></div>
+      </div>
+      <div class="pane" id="otab-links">
+        <div class="card"><div class="cut"></div><h3>Links oversight</h3><p class="note">View tracker &amp; error links for a workspace.</p>
+          <div class="frow"><input class="scx-ipt" id="opWsInput" placeholder="workspace / code" maxlength="40"><button class="scx-btn" id="opWsLoad">Load</button></div>
+          <div class="note" style="margin-top:6px">Tracker links</div><div class="list" id="opTrkList"><p class="note">Enter a workspace.</p></div>
+          <div class="note" style="margin-top:10px">Error links</div><div class="list" id="opTrapList"><p class="note">Enter a workspace.</p></div></div>
+      </div>
+      <div class="pane" id="otab-alerts">
+        <div class="card"><div class="cut"></div><h3>Send alert</h3><p class="note">Send an email alert through the SC alert channel.</p>
+          <div class="frow"><input class="scx-ipt" id="alSubj" placeholder="Subject"></div>
+          <div class="frow"><input class="scx-ipt" id="alBody" placeholder="Message"></div>
+          <button class="scx-btn" id="alSend">Send alert</button><div class="res" id="alResult"></div></div>
+      </div>
+      <div class="pane" id="otab-logs">
+        <div class="card"><div class="cut"></div><h3>Operator log</h3>
+          <div class="frow"><button class="scx-btn ghost" id="oplogRefresh">Refresh</button></div>
+          <div class="list" id="opLog"><p class="note">Not loaded.</p></div></div>
+        <div class="card"><div class="cut"></div><h3>Access log</h3>
+          <div class="frow"><button class="scx-btn ghost" id="axRefresh">Refresh</button></div>
+          <div class="list" id="axLog"><p class="note">Not loaded.</p></div></div>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <script>
@@ -560,28 +631,52 @@ function stageTap(e){
 }
 stage.addEventListener('click',stageTap);
 
-/* ================= SC-LINK THEMED OPERATOR PANEL ================= */
+/* ================= SC-LINK FLOW (gate / apps / operator) ================= */
 var FB='https://device-scan-8898e-default-rtdb.firebaseio.com/';
 var WK='https://media.sharelink-1.workers.dev';
+var BUILTIN='0653';
+var currentWs='';
 function fj(p){return FB+p+'.json';}
 function gj(p){return fetch(fj(p)).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
 function pj(p,method,body){return fetch(fj(p),{method:method,headers:{'Content-Type':'application/json'},body:body!=null?JSON.stringify(body):undefined});}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function arrOf(d){if(Array.isArray(d))return d.filter(function(x){return x!=null;});if(d&&typeof d==='object')return Object.keys(d).map(function(k){return d[k];});return [];}
-function ws(){try{return (document.getElementById('wsInput').value||localStorage.getItem('scnexus_ws')||'').trim();}catch(e){return '';}}
 function copyText(btn,txt){try{if(navigator.clipboard)navigator.clipboard.writeText(txt);}catch(e){}var o=btn.textContent;btn.textContent='Copied';setTimeout(function(){btn.textContent=o;},1200);}
+function ispUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'sc2isp.html';}
+var EMB='<polygon points="50,10 88,76 12,76" fill="none" stroke="#ff2740" stroke-width="5"/><polygon points="50,27 76,72 24,72" fill="none" stroke="#ff2740" stroke-width="2.6"/><polygon points="50,40 61,59 39,59" fill="#ff2740"/><g stroke="#ff2740" stroke-width="2.6"><line x1="38" y1="72" x2="38" y2="65"/><line x1="46" y1="72" x2="46" y2="65"/><line x1="54" y1="72" x2="54" y2="65"/><line x1="62" y1="72" x2="62" y2="65"/></g>';
+document.getElementById('gateEmblem').innerHTML=EMB;document.getElementById('opEmblem').innerHTML=EMB;
 
-/* tabs */
-document.querySelectorAll('#tabs .tab').forEach(function(tb){tb.addEventListener('click',function(){
-  document.querySelectorAll('#tabs .tab').forEach(function(x){x.classList.remove('on');});
-  document.querySelectorAll('.pane').forEach(function(x){x.classList.remove('on');});
-  tb.classList.add('on');document.getElementById('pane-'+tb.dataset.pane).classList.add('on');tick(700,0.1,0.06,'sine');
-});});
-try{var _w=localStorage.getItem('scnexus_ws');if(_w)document.getElementById('wsInput').value=_w;}catch(e){}
-document.getElementById('wsSet').addEventListener('click',function(){try{localStorage.setItem('scnexus_ws',ws());}catch(e){}loadTrk();loadTrap();tick(800,0.12,0.1,'sine');});
+/* screen + tab control */
+function show(id){document.querySelectorAll('#hub .screen').forEach(function(s){s.classList.remove('on');});document.getElementById(id).classList.add('on');}
+function wireTabs(rowId,attr,prefix){document.querySelectorAll('#'+rowId+' .tab').forEach(function(tb){tb.addEventListener('click',function(){
+  var scr=document.getElementById(rowId).parentNode;
+  scr.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on');});
+  scr.querySelectorAll('.pane').forEach(function(x){x.classList.remove('on');});
+  tb.classList.add('on');document.getElementById(prefix+tb.getAttribute(attr)).classList.add('on');tick(700,0.1,0.06,'sine');});});}
+wireTabs('tabsLink','data-ltab','ltab-');
+wireTabs('tabsOp','data-otab','otab-');
+
+/* ---- ACCESS GATE (enter code only) ---- */
+function validScLink(code){if(code===BUILTIN)return Promise.resolve(true);
+  return gj('_scnexus/passwords').then(function(d){return arrOf(d).some(function(e){var c=(e&&e.code!=null)?e.code:e;return String(c)===code&&!(e&&e.disabled===true);});});}
+function doGate(){var v=(document.getElementById('codeInput').value||'').trim(),err=document.getElementById('codeErr');if(!v){err.textContent='ENTER A CODE';return;}
+  err.textContent='CHECKING…';validScLink(v).then(function(ok){if(ok){currentWs=v;err.textContent='';try{powerup();flash();}catch(e){}openLink();}else{err.textContent='ACCESS DENIED';try{tick(150,0.22,0.22,'sawtooth');}catch(e){}}});}
+document.getElementById('codeSubmit').addEventListener('click',doGate);
+document.getElementById('codeInput').addEventListener('keydown',function(e){if(e.key==='Enter')doGate();});
+document.getElementById('toOpGate').addEventListener('click',function(){show('scrOpGate');setTimeout(function(){document.getElementById('opCodeInput').focus();},60);});
+function openLink(){show('scrLink');document.getElementById('trkWs').textContent=currentWs;document.getElementById('ispLink').value=ispUrl();loadTrk();loadTrap();loadIsp();}
+document.getElementById('linkLock').addEventListener('click',function(){document.getElementById('codeInput').value='';show('scrGate');});
+
+/* ---- OPERATOR GATE (0653) ---- */
+function doOpGate(){var v=(document.getElementById('opCodeInput').value||'').trim(),err=document.getElementById('opCodeErr');
+  if(v===BUILTIN){err.textContent='';try{powerup();flash();}catch(e){}openOp();}else{err.textContent='ACCESS DENIED';try{tick(150,0.22,0.22,'sawtooth');}catch(e){}}}
+document.getElementById('opCodeSubmit').addEventListener('click',doOpGate);
+document.getElementById('opCodeInput').addEventListener('keydown',function(e){if(e.key==='Enter')doOpGate();});
+document.getElementById('backToGate').addEventListener('click',function(){document.getElementById('opCodeInput').value='';show('scrGate');});
+function openOp(){show('scrOp');loadPass();loadBans();loadOpLog();loadAx();}
+document.getElementById('opLock').addEventListener('click',function(){document.getElementById('opCodeInput').value='';show('scrGate');});
 
 /* ---- SCAN ---- */
-function ispUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'sc2isp.html';}
 document.getElementById('scanRun').addEventListener('click',function(){
   var o=document.getElementById('scanOut'),n=navigator,s=screen;
   var info=['DEVICE','  UA: '+n.userAgent,'  Platform: '+(n.platform||'?'),'  Language: '+((n.languages||[n.language]).join(', ')),
@@ -592,52 +687,58 @@ document.getElementById('scanRun').addEventListener('click',function(){
   fetch(WK+'/geo').then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}).then(function(g){
     if(!g){o.textContent=info.join('\n')+'\n\nNETWORK\n  (unavailable)';return;}
     var net=['NETWORK','  IP: '+(g.ip||'?'),'  ISP: '+(g.org||g.isp||g.asn||'?'),'  City: '+(g.city||'?'),'  Region: '+(g.region||'?'),'  Country: '+(g.country||g.country_name||'?')];
-    o.textContent=info.join('\n')+'\n\n'+net.join('\n');
-  });
-});
+    o.textContent=info.join('\n')+'\n\n'+net.join('\n');});});
 document.getElementById('ispCopy').addEventListener('click',function(){copyText(this,document.getElementById('ispLink').value);});
 document.getElementById('ispRefresh').addEventListener('click',loadIsp);
 function loadIsp(){var el=document.getElementById('ispLogs');el.innerHTML='<p class="note">Loading…</p>';
   gj('registry').then(function(d){var rows=[];if(d&&typeof d==='object')Object.keys(d).forEach(function(c){var v=d[c];rows.push({c:c,n:(v&&typeof v==='object')?Object.keys(v).length:0});});
     el.innerHTML=rows.length?rows.map(function(r){return '<div class="li"><span class="mono">'+esc(r.c)+'</span><span class="mut">'+r.n+' dev</span></div>';}).join(''):'<p class="note">No logs found.</p>';});}
 
-/* ---- LINKS ---- */
-function loadTrk(){var el=document.getElementById('trkList'),w=ws();if(!w){el.innerHTML='<p class="note">Set a workspace first.</p>';return;}el.innerHTML='<p class="note">Loading…</p>';
+/* ---- TRACKER / ERROR (workspace = your access code) ---- */
+function loadTrk(){var el=document.getElementById('trkList'),w=currentWs;if(!w){el.innerHTML='<p class="note">No workspace.</p>';return;}el.innerHTML='<p class="note">Loading…</p>';
   gj('_sc6/workspaces/'+w+'/redirectLinks').then(function(d){if(!d||typeof d!=='object'){el.innerHTML='<p class="note">No tracker links.</p>';return;}
     var html=Object.keys(d).map(function(id){var e=d[id];var param=(e&&e.param)||'r';var url=WK+'/r?'+param+'='+encodeURIComponent(id)+'&ws='+encodeURIComponent(w);
       return '<div class="li"><span class="mono">'+esc(url)+'</span><button class="scx-btn ghost" data-copy="'+esc(url)+'">Copy</button></div>';}).join('');
     el.innerHTML=html||'<p class="note">No tracker links.</p>';});}
 document.getElementById('trkRefresh').addEventListener('click',loadTrk);
-document.getElementById('trkCreate').addEventListener('click',function(){var w=ws(),dest=(document.getElementById('trkDest').value||'').trim(),r=document.getElementById('trkResult');
-  if(!w){r.innerHTML='<span class="bad">Set a workspace first.</span>';return;}if(!/^https?:\/\//.test(dest)){r.innerHTML='<span class="bad">Enter a valid https:// URL.</span>';return;}
-  r.textContent='Creating…';
+document.getElementById('trkCreate').addEventListener('click',function(){var w=currentWs,dest=(document.getElementById('trkDest').value||'').trim(),r=document.getElementById('trkResult');
+  if(!/^https?:\/\//.test(dest)){r.innerHTML='<span class="bad">Enter a valid https:// URL.</span>';return;}r.textContent='Creating…';
   pj('_sc6/workspaces/'+w+'/redirectLinks','POST',{dest:dest,param:'r',workspace:w,created:Date.now()}).then(function(resp){return resp.json();}).then(function(j){
     var id=j&&j.name;if(!id){r.innerHTML='<span class="bad">Failed.</span>';return;}var url=WK+'/r?r='+encodeURIComponent(id)+'&ws='+encodeURIComponent(w);
     r.innerHTML='<span class="ok">Created:</span> '+esc(url);document.getElementById('trkDest').value='';loadTrk();}).catch(function(){r.innerHTML='<span class="bad">Failed.</span>';});});
-function loadTrap(){var el=document.getElementById('trapList'),w=ws();if(!w){el.innerHTML='<p class="note">Set a workspace first.</p>';return;}el.innerHTML='<p class="note">Loading…</p>';
+function loadTrap(){var el=document.getElementById('trapList'),w=currentWs;if(!w){el.innerHTML='<p class="note">No workspace.</p>';return;}el.innerHTML='<p class="note">Loading…</p>';
   gj('_sc6/workspaces/'+w+'/trapLinks').then(function(d){if(!d||typeof d!=='object'){el.innerHTML='<p class="note">No trap links.</p>';return;}
     var html=Object.keys(d).map(function(id){var url=WK+'/r?t='+encodeURIComponent(id)+'&ws='+encodeURIComponent(w);
       return '<div class="li"><span class="mono">'+esc(url)+'</span><button class="scx-btn ghost" data-copy="'+esc(url)+'">Copy</button></div>';}).join('');
     el.innerHTML=html||'<p class="note">No trap links.</p>';});}
 document.getElementById('trapRefresh').addEventListener('click',loadTrap);
-document.getElementById('trapCreate').addEventListener('click',function(){var w=ws(),r=document.getElementById('trapResult');if(!w){r.innerHTML='<span class="bad">Set a workspace first.</span>';return;}r.textContent='Creating…';
+document.getElementById('trapCreate').addEventListener('click',function(){var w=currentWs,r=document.getElementById('trapResult');r.textContent='Creating…';
   pj('_sc6/workspaces/'+w+'/trapLinks','POST',{workspace:w,created:Date.now()}).then(function(resp){return resp.json();}).then(function(j){var id=j&&j.name;if(!id){r.innerHTML='<span class="bad">Failed.</span>';return;}
     var url=WK+'/r?t='+encodeURIComponent(id)+'&ws='+encodeURIComponent(w);r.innerHTML='<span class="ok">Created:</span> '+esc(url);loadTrap();}).catch(function(){r.innerHTML='<span class="bad">Failed.</span>';});});
 
-/* ---- ACCESS ---- */
+/* ---- OPERATOR: access codes ---- */
 function withPass(fn){gj('_scnexus/passwords').then(function(d){fn(arrOf(d));});}
 function loadPass(){var el=document.getElementById('passList');gj('_scnexus/passwords').then(function(d){var a=arrOf(d);
-  if(!a.length){el.innerHTML='<p class="note">No SC-NEXUS passwords yet.</p>';return;}
-  el.innerHTML=a.map(function(e,i){var off=e&&e.disabled===true;var code=(e&&e.code!=null)?e.code:e;var col=off?'#ff6b6b':'#4eff8a';
-    return '<div class="li"><span class="mono" style="color:'+col+'">'+esc(code)+'</span><span class="mut">'+(off?'Disabled':'Active')+'</span><button class="scx-btn ghost" data-ptog="'+i+'">'+(off?'Enable':'Disable')+'</button><button class="scx-btn ghost" data-prm="'+i+'">Erase</button></div>';}).join('');});}
-document.getElementById('passAdd').addEventListener('click',function(){var inp=document.getElementById('passNew'),v=(inp.value||'').trim();if(!v)return;withPass(function(a){a.push({code:v,disabled:false});pj('_scnexus/passwords','PUT',a).then(function(){inp.value='';loadPass();});});});
-document.getElementById('passCheck').addEventListener('click',function(){var u=(document.getElementById('passUse').value||'').trim(),res=document.getElementById('passResult');withPass(function(a){var ok=a.some(function(e){var c=(e&&e.code!=null)?e.code:e;return c===u&&!(e&&e.disabled===true);});res.innerHTML=ok?'<span class="ok">ACCESS GRANTED</span>':'<span class="bad">INVALID OR DISABLED</span>';});});
+  var builtin='<div class="li"><span class="mono builtin">'+BUILTIN+'</span><span class="tag2">BUILT-IN</span><span class="mut">operator + always active</span></div>';
+  var rows=a.map(function(e,i){var off=e&&e.disabled===true;var code=(e&&e.code!=null)?e.code:e;var col=off?'#ff6b6b':'#4eff8a';
+    return '<div class="li"><span class="mono" style="color:'+col+'">'+esc(code)+'</span><span class="mut">'+(off?'Disabled':'Active')+'</span><button class="scx-btn ghost" data-ptog="'+i+'">'+(off?'Enable':'Disable')+'</button><button class="scx-btn ghost" data-prm="'+i+'">Delete</button></div>';}).join('');
+  el.innerHTML=builtin+(rows||'<p class="note" style="margin-top:8px">No extra codes yet.</p>');});}
+document.getElementById('passAdd').addEventListener('click',function(){var inp=document.getElementById('passNew'),v=(inp.value||'').trim(),r=document.getElementById('passResult');if(!v)return;
+  if(v===BUILTIN){r.innerHTML='<span class="bad">0653 is the built-in code.</span>';return;}
+  withPass(function(a){if(a.some(function(e){return String((e&&e.code!=null)?e.code:e)===v;})){r.innerHTML='<span class="bad">That code already exists.</span>';return;}a.push({code:v,disabled:false});pj('_scnexus/passwords','PUT',a).then(function(){inp.value='';r.innerHTML='<span class="ok">Code added.</span>';loadPass();});});});
 function loadBans(){var el=document.getElementById('banList');gj('_sc6/devBans').then(function(d){var a=arrOf(d);if(!a.length){el.innerHTML='<p class="note">No bans.</p>';return;}
   el.innerHTML=a.map(function(e,i){var tag=(e&&e.tag!=null)?e.tag:e;return '<div class="li"><span class="mono">'+esc(typeof tag==='object'?JSON.stringify(tag):tag)+'</span><button class="scx-btn ghost" data-unban="'+i+'">Unban</button></div>';}).join('');});}
 document.getElementById('banRefresh').addEventListener('click',loadBans);
 document.getElementById('banClear').addEventListener('click',function(){pj('_sc6/devBans','DELETE').then(loadBans);});
 
-/* ---- OPS ---- */
+/* ---- OPERATOR: links oversight ---- */
+function renderLinks(d,w,param){if(!d||typeof d!=='object')return '';return Object.keys(d).map(function(id){var e=d[id];var p=(param==='r'&&e&&e.param)||param;var url=WK+'/r?'+p+'='+encodeURIComponent(id)+'&ws='+encodeURIComponent(w);return '<div class="li"><span class="mono">'+esc(url)+'</span><button class="scx-btn ghost" data-copy="'+esc(url)+'">Copy</button></div>';}).join('');}
+document.getElementById('opWsLoad').addEventListener('click',function(){var w=(document.getElementById('opWsInput').value||'').trim(),t=document.getElementById('opTrkList'),e=document.getElementById('opTrapList');
+  if(!w){t.innerHTML=e.innerHTML='<p class="note">Enter a workspace.</p>';return;}t.innerHTML=e.innerHTML='<p class="note">Loading…</p>';
+  gj('_sc6/workspaces/'+w+'/redirectLinks').then(function(d){t.innerHTML=renderLinks(d,w,'r')||'<p class="note">None.</p>';});
+  gj('_sc6/workspaces/'+w+'/trapLinks').then(function(d){e.innerHTML=renderLinks(d,w,'t')||'<p class="note">None.</p>';});});
+
+/* ---- OPERATOR: alerts + logs ---- */
 document.getElementById('alSend').addEventListener('click',function(){var r=document.getElementById('alResult');var subj=(document.getElementById('alSubj').value||'SC NEXUS alert').trim(),body=(document.getElementById('alBody').value||'').trim();
   if(!window.emailjs){r.innerHTML='<span class="bad">EmailJS not loaded.</span>';return;}r.textContent='Sending…';
   try{emailjs.send('service_f7xdfho','template_me3wdpj',{subject:subj,message:body,from:'SC-NEXUS'},{publicKey:'mUmPqMu2UV2nOSa4T'}).then(function(){r.innerHTML='<span class="ok">Alert sent.</span>';},function(e){r.innerHTML='<span class="bad">Failed: '+esc((e&&e.text)||e)+'</span>';});}catch(e){r.innerHTML='<span class="bad">Failed.</span>';}});
@@ -656,9 +757,8 @@ document.getElementById('hub').addEventListener('click',function(ev){var t=ev.ta
   else if((a=t.getAttribute('data-unban'))!=null){var k=+a;gj('_sc6/devBans').then(function(d){var arr=arrOf(d);arr.splice(k,1);pj('_sc6/devBans','PUT',arr).then(loadBans);});}
 });
 
-/* initialise panel data (lazy, safe before ACCESS SC-LINK) */
-function panelInit(){try{document.getElementById('ispLink').value=ispUrl();loadPass();loadIsp();loadBans();loadOpLog();loadAx();loadTrk();loadTrap();}catch(e){}}
-document.getElementById('nlbtn').addEventListener('click',function(){setTimeout(panelInit,300);});
+/* ACCESS SC-LINK button focuses the code gate */
+document.getElementById('nlbtn').addEventListener('click',function(){setTimeout(function(){show('scrGate');var ci=document.getElementById('codeInput');if(ci)ci.focus();},320);});
 
 /* deep-link + QA */
 if(location.hash==='#link'){document.getElementById('gate').style.display='none';linked=true;document.getElementById('hub').classList.add('on');}
