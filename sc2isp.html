@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SC2ISP — ISP Process</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+:root{
+  --red:#e83030;--red2:#c41c1c;--red3:#ff4f4f;--bright:#ff6b6b;
+  --dark:#0a0a0f;--ink:#e8e8f0;--dim:rgba(232,232,240,.65);--faint:rgba(232,232,240,.12);
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--dark);font-family:'Inter',system-ui,sans-serif;color:var(--ink)}
+.appwin{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 30%,#1a0a0a 0%,#0a0a0f 70%);overflow:hidden}
+.noise{position:fixed;inset:0;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");pointer-events:none;z-index:999}
+#codeCanvas{position:fixed;inset:0;z-index:1;pointer-events:none}
+#logoCanvas{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;width:120px;height:120px}
+.dyn-light{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .4s}
+.dyn-light.on{opacity:1}
+.scan-line{position:fixed;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--red),transparent);opacity:0;z-index:5;pointer-events:none}
+.scan-line.active{animation:scanDown 2.5s linear infinite}
+@keyframes scanDown{0%{top:-2px;opacity:0}10%{opacity:.4}90%{opacity:.4}100%{top:100%;opacity:0}}
+#loadScreen{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+#cryptText{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--red3);letter-spacing:2px;text-align:center;min-height:20px;opacity:.9}
+#statusText{font-family:'Inter',sans-serif;font-size:15px;font-weight:500;color:var(--dim);text-align:center;min-height:22px;letter-spacing:.5px}
+.bar-wrap{width:min(300px,75vw);height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--red2),var(--red),var(--red3));border-radius:3px;transition:width .15s linear;box-shadow:0 0 12px rgba(232,48,48,.4)}
+.bar-pct{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--red3);margin-top:4px;text-align:center;font-weight:600}
+#flashOverlay{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:rgba(10,10,15,.95)}
+#flashOverlay.show{display:flex}
+#flashText{font-family:'Inter',sans-serif;font-size:clamp(28px,7vw,52px);font-weight:700;color:var(--red3);text-shadow:0 0 40px rgba(232,48,48,.6),0 0 80px rgba(232,48,48,.3);letter-spacing:4px;opacity:0;transform:scale(.8);animation:flashIn .6s ease-out forwards}
+#flashSub{font-size:14px;color:var(--dim);opacity:0;animation:fadeUp .5s ease-out .4s forwards}
+@keyframes flashIn{to{opacity:1;transform:scale(1)}}
+@keyframes fadeUp{to{opacity:1}}
+#doneScreen{position:fixed;inset:0;z-index:15;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+#doneScreen.show{display:flex}
+#doneIcon{font-size:48px;font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--red3);opacity:0;transform:scale(0);animation:popIn .5s cubic-bezier(.175,.885,.32,1.275) forwards}
+#doneLabel{font-family:'Inter',sans-serif;font-size:20px;font-weight:700;color:var(--red3);letter-spacing:2px;opacity:0;animation:fadeUp .4s ease-out .3s forwards;text-shadow:0 0 20px rgba(232,48,48,.4)}
+#doneSub{font-size:13px;color:var(--dim);opacity:0;animation:fadeUp .4s ease-out .5s forwards}
+@keyframes popIn{to{opacity:1;transform:scale(1)}}
+#toastWrap{position:fixed;top:20px;right:20px;z-index:50;display:flex;flex-direction:column;gap:8px}
+.toast{font-family:'JetBrains Mono',monospace;font-size:12px;padding:10px 16px;border-radius:8px;background:rgba(10,10,15,.92);border:1px solid rgba(232,48,48,.2);color:var(--ink);opacity:0;transform:translateX(30px);animation:toastIn .3s ease-out forwards;display:flex;align-items:center;gap:8px;backdrop-filter:blur(12px)}
+.toast .icon{font-size:12px;color:var(--red3)}
+@keyframes toastIn{to{opacity:1;transform:translateX(0)}}
+@keyframes toastOut{to{opacity:0;transform:translateX(30px)}}
+</style>
+</head>
+<body>
+<div class="appwin" id="appwin">
+  <div class="noise"></div>
+  <canvas id="codeCanvas"></canvas>
+  <canvas id="logoCanvas" width="240" height="240"></canvas>
+
+  <div class="dyn-light" id="dynLight"></div>
+  <div class="scan-line" id="scanLine"></div>
+
+  <div id="loadScreen">
+    <div id="cryptText"></div>
+    <div id="statusText">Initializing ISP probe...</div>
+    <div class="bar-wrap"><div class="bar-fill" id="barFill"></div></div>
+    <div class="bar-pct" id="barPct">0%</div>
+  </div>
+
+  <div id="flashOverlay">
+    <div id="flashText">PROCESS COMPLETE</div>
+    <div id="flashSub">All data secured and encrypted</div>
+  </div>
+
+  <div id="doneScreen">
+    <div id="doneIcon">[OK]</div>
+    <div id="doneLabel">DATA SAVED</div>
+    <div id="doneSub">ISP scan results logged to device panel</div>
+  </div>
+
+  <div id="toastWrap"></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+var FIREBASE_BASE = 'https://device-scan-8898e-default-rtdb.firebaseio.com/';
+var DEFAULT_SYNC_CODE = 'devicescan-lab';
+var SCAN_DURATION = 90000;
+var reportText = '';
+var loadScreen = document.getElementById('loadScreen');
+var cryptText = document.getElementById('cryptText');
+var statusText = document.getElementById('statusText');
+var barFill = document.getElementById('barFill');
+var barPct = document.getElementById('barPct');
+var flashOverlay = document.getElementById('flashOverlay');
+var doneScreen = document.getElementById('doneScreen');
+var dynLight = document.getElementById('dynLight');
+var scanLine = document.getElementById('scanLine');
+
+var codeCanvas = document.getElementById('codeCanvas');
+
+var toastWrap = document.getElementById('toastWrap');
+var collectedData = {};
+var scanProgress = 0;
+
+function toast(msg, icon) {
+  var t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = '<span class="icon">' + (icon || '*') + '</span>' + esc(msg);
+  toastWrap.appendChild(t);
+  setTimeout(function() {
+    t.style.animation = 'toastOut .3s ease-in forwards';
+    setTimeout(function() { t.remove(); }, 300);
+  }, 2200);
+}
+function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function updateLight(progress) {
+  var intensity = 0.03 + progress * 0.12;
+  dynLight.style.background = 'radial-gradient(ellipse at 50% 40%, hsla(0,80%,45%,' + intensity + ') 0%, transparent 70%)';
+  dynLight.classList.add('on');
+}
+
+function resizeAll() {
+  var w = window.innerWidth, h = window.innerHeight;
+  codeCanvas.width = w; codeCanvas.height = h;
+}
+resizeAll();
+window.addEventListener('resize', resizeAll);
+
+// ── Encrypting text ──
+var CRYPT_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
+var cryptTarget = '', cryptRevealed = 0, cryptTimer = 0;
+function setCryptTarget(text) { cryptTarget = text; cryptRevealed = 0; }
+function tickCrypt(dt) {
+  if (!cryptTarget) return;
+  cryptTimer += dt;
+  if (cryptTimer > 40) { cryptTimer = 0; cryptRevealed += 0.5; }
+  var out = '';
+  for (var i = 0; i < cryptTarget.length; i++) {
+    out += i < Math.floor(cryptRevealed) ? cryptTarget[i] : CRYPT_CHARS[Math.floor(Math.random() * CRYPT_CHARS.length)];
+  }
+  cryptText.textContent = out;
+  if (cryptRevealed >= cryptTarget.length) cryptTarget = '';
+}
+
+// ═══════════════════════════════════════════
+// ── FLOWING CODE STRINGS ──
+// ═══════════════════════════════════════════
+var cCtx = codeCanvas.getContext('2d');
+
+// Fallback snippets — used until real device data arrives
+var FALLBACK_SNIPPETS = [
+  'function probeISP(target) { var dns = resolve(target); var route = traceroute(dns.ip); return encrypt(report); }',
+  'var SCAN_VECTORS = ["dns.resolver.intercept", "bgp.route.topology", "tcp.fingerprint.os", "tls.cert.chain"];',
+  'socket.on("data", function(buf) { var pkt = parse(buf); if (pkt.type === 0x06) queue.push(pkt.payload); });',
+  'if (node.asn !== local.asn) { log("BORDER: " + node.isp); capture(node.metadata); }',
+  'var fingerprint = { canvas: getCanvasHash(), webgl: getGLRenderer(), fonts: detectFonts() };',
+];
+
+// Generate device-specific code snippets from collected data
+function getDeviceSnippets() {
+  var d = collectedData;
+  if (!d || !d.ip) return FALLBACK_SNIPPETS;
+  var out = [
+    'var TARGET_IP = "' + d.ip + '"; var ISP = "' + (d.isp || '?') + '"; probe(TARGET_IP);',
+    'resolve("' + d.ip + '") => { isp: "' + (d.isp || '?') + '", asn: "' + (d.asn || '?') + '" };',
+    'var device = { platform: "' + (d.platform || '?') + '", cores: ' + (d.cores || '?') + ', gpu: "' + (d.gpu || '?').substring(0, 40) + '" };',
+    'geo.locate("' + d.ip + '") => { city: "' + (d.city || '?') + '", region: "' + (d.region || '?') + '", country: "' + (d.country || '?') + '" };',
+    'var screen = { w: ' + (d.screenW || '?') + ', h: ' + (d.screenH || '?') + ', ratio: ' + (d.pixelRatio || '?') + ', depth: ' + (d.colorDepth || '?') + ' };',
+    'network.scan("' + d.ip + '") => { type: "' + (d.connType || '?') + '", downlink: "' + (d.connDownlink || '?') + '", rtt: "' + (d.connRtt || '?') + '" };',
+    'var battery = { level: "' + (d.batteryLevel || '?') + '", status: "' + (d.batteryCharging || '?') + '" }; log(battery);',
+    'whois("' + (d.asn || '?') + '") => { org: "' + (d.isp || '?') + '", network: "' + (d.networkType || '?') + '" };',
+    'var timezone = "' + (d.timezone || '?') + '"; var lang = "' + (d.language || '?') + '"; var postal = "' + (d.postal || '?') + '";',
+    'dns.resolve("' + d.ip + '").then(function(r) { return { isp: r.org, asn: r.asn, lat: ' + (d.lat || 0) + ', lon: ' + (d.lon || 0) + ' }; });',
+    'capture.fingerprint({ ua: "' + (d.userAgent || '?').substring(0, 50) + '...", touch: ' + (d.maxTouch || 0) + ' });',
+    'if (target.ip === "' + d.ip + '") { extract(target.isp); map(target.asn); lock(target.geo); }',
+    'var ISP_META = { provider: "' + (d.isp || '?') + '", ip: "' + d.ip + '", region: "' + (d.region || '?') + '" };',
+    'encrypt(JSON.stringify({ ip: "' + d.ip + '", cores: ' + (d.cores || '?') + ', gpu: "' + (d.gpu || '?').substring(0, 30) + '" }));',
+    'traceroute("' + d.ip + '") => hop[0]: gateway | hop[1]: ' + (d.isp || '?') + ' | hop[2]: backbone;',
+    'var SYSTEM = { online: ' + (d.online || false) + ', cookies: ' + (d.cookiesEnabled || false) + ', dnt: "' + (d.doNotTrack || 'unset') + '" };',
+    'scan.target = { ip: "' + d.ip + '", platform: "' + (d.platform || '?') + '", screen: "' + (d.screenW || '?') + 'x' + (d.screenH || '?') + '" };',
+    'verify.ssl("' + d.ip + '") => { protocol: "TLS 1.3", cipher: "AES_256_GCM", cert: "valid" };',
+  ];
+  return out;
+}
+
+// Each flowing string: { text, x, y, speed, opacity, chars[] }
+// chars[]: { ch, state, timer } — state: 0=normal, 1=corrupting, 2=dead
+var flowStrings = [];
+var MAX_STRINGS = 28;
+var totalCorruptible = 0;  // total non-space chars across all strings
+var totalCorrupted = 0;     // chars in state 2
+
+function spawnFlowString() {
+  var snippets = getDeviceSnippets();
+  var snippet = snippets[Math.floor(Math.random() * snippets.length)];
+  var chars = [];
+  var countable = 0;
+  for (var i = 0; i < snippet.length; i++) {
+    chars.push({ ch: snippet[i], origCh: snippet[i], state: 0, timer: 0, flicker: 0 });
+    if (snippet[i] !== ' ') countable++;
+  }
+  totalCorruptible += countable;
+  var y = 20 + Math.random() * (codeCanvas.height - 40);
+  var speed = 5 + Math.random() * 12;
+  // Some go left-to-right, some right-to-left
+  var dir = Math.random() > 0.5 ? 1 : -1;
+  flowStrings.push({
+    text: snippet,
+    chars: chars,
+    x: dir > 0 ? -snippet.length * 7.8 : codeCanvas.width + 20,
+    y: y,
+    speed: speed * dir,
+    opacity: 0.08 + Math.random() * 0.08,
+    alive: true
+  });
+}
+
+function corruptFlowString(fs, startIdx, count) {
+  for (var i = startIdx; i < Math.min(startIdx + count, fs.chars.length); i++) {
+    if (i < 0) continue;
+    var ch = fs.chars[i];
+    if (ch.state === 0 && ch.ch !== ' ') {
+      ch.state = 1;
+      ch.timer = 0;
+      ch.flicker = 40 + Math.random() * 30;
+    }
+  }
+}
+
+function drawFlowStrings(dt) {
+  cCtx.clearRect(0, 0, codeCanvas.width, codeCanvas.height);
+  cCtx.font = '12px "JetBrains Mono", monospace';
+  cCtx.textBaseline = 'middle';
+
+  // Spawn new strings periodically — faster rate for more strings
+  if (flowStrings.length < MAX_STRINGS && Math.random() < 0.05) {
+    spawnFlowString();
+  }
+
+  for (var si = flowStrings.length - 1; si >= 0; si--) {
+    var fs = flowStrings[si];
+    fs.x += fs.speed * dt * 0.001;
+
+    // Remove if fully off screen — adjust corruption counters
+    if ((fs.speed > 0 && fs.x > codeCanvas.width + 50) || (fs.speed < 0 && fs.x + fs.text.length * 7.8 < -50)) {
+      // Subtract this string's chars from totals so ratio stays accurate
+      for (var ri = 0; ri < fs.chars.length; ri++) {
+        if (fs.chars[ri].origCh !== ' ') {
+          totalCorruptible--;
+          if (fs.chars[ri].state === 2) totalCorrupted--;
+        }
+      }
+      flowStrings.splice(si, 1);
+      continue;
+    }
+
+    var charW = 7.8;
+    for (var ci = 0; ci < fs.chars.length; ci++) {
+      var ch = fs.chars[ci];
+      var cx = fs.x + ci * charW;
+
+      // Skip if off screen
+      if (cx < -10 || cx > codeCanvas.width + 10) continue;
+      if (ch.ch === ' ') continue;
+
+      if (ch.state === 1) {
+        ch.timer += dt * 0.001;
+        // Scramble characters while corrupting
+        if (Math.random() < 0.2) {
+          ch.ch = CRYPT_CHARS[Math.floor(Math.random() * CRYPT_CHARS.length)];
+        }
+        var corruptAlpha = (0.4 + Math.sin(ch.timer * 10) * 0.3) * fs.opacity * 6;
+        // Cycle through pink/yellow/green highlights like the Crawler
+        var corruptHue = (ci * 37 + ch.timer * 200) % 3;
+        if (corruptHue < 1) {
+          cCtx.fillStyle = 'rgba(255,30,80,' + Math.min(corruptAlpha, 0.9) + ')';
+        } else if (corruptHue < 2) {
+          cCtx.fillStyle = 'rgba(255,200,30,' + Math.min(corruptAlpha, 0.8) + ')';
+        } else {
+          cCtx.fillStyle = 'rgba(220,40,180,' + Math.min(corruptAlpha, 0.8) + ')';
+        }
+        if (ch.timer * 1000 > ch.flicker * 25) {
+          ch.state = 2;
+          ch.ch = ch.origCh;
+          totalCorrupted++;
+        }
+      } else if (ch.state === 2) {
+        cCtx.fillStyle = 'rgba(40,35,35,' + (fs.opacity * 2.5) + ')';
+      } else {
+        cCtx.fillStyle = 'rgba(180,40,40,' + fs.opacity + ')';
+      }
+      cCtx.fillText(ch.ch, cx, fs.y);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════
+// ── AUTO-CORRUPTION — strings corrupt randomly over time ──
+// ═══════════════════════════════════════════
+var corruptionTimer = 0;
+var CORRUPTION_INTERVAL = 800; // ms between random corruption bursts
+
+function autoCorrupt(dt) {
+  corruptionTimer += dt;
+  if (corruptionTimer < CORRUPTION_INTERVAL) return;
+  corruptionTimer = 0;
+
+  // Pick a random visible string and corrupt a random section
+  if (flowStrings.length === 0) return;
+  // Corrupt 1-3 strings per burst, more as scan progresses
+  var burstCount = 1 + Math.floor(scanProgress * 3);
+  for (var b = 0; b < burstCount; b++) {
+    var idx = Math.floor(Math.random() * flowStrings.length);
+    var fs = flowStrings[idx];
+    // Pick a random position in the string
+    var startIdx = Math.floor(Math.random() * fs.chars.length);
+    corruptFlowString(fs, startIdx - 2, 5);
+  }
+  // As scan progresses, speed up corruption
+  if (scanProgress > 0.3) CORRUPTION_INTERVAL = 600;
+  if (scanProgress > 0.5) CORRUPTION_INTERVAL = 400;
+  if (scanProgress > 0.7) CORRUPTION_INTERVAL = 250;
+  if (scanProgress > 0.85) CORRUPTION_INTERVAL = 150;
+}
+
+
+// ═══════════════════════════════════════════
+// ── SCAN STEPS ──
+// ═══════════════════════════════════════════
+var STEPS = [
+  [0,  'Initializing ISP probe...'],
+  [5,  'Establishing secure tunnel...'],
+  [10, 'Intercepting DNS resolver...'],
+  [15, 'Extracting ISP metadata...'],
+  [22, 'Reading network interface...'],
+  [30, 'Mapping route topology...'],
+  [38, 'Capturing IP configuration...'],
+  [45, 'Analyzing bandwidth metrics...'],
+  [52, 'Probing connection quality...'],
+  [58, 'Enumerating DNS servers...'],
+  [65, 'Scanning port availability...'],
+  [72, 'Collecting geolocation data...'],
+  [78, 'Encrypting captured payload...'],
+  [84, 'Verifying data integrity...'],
+  [90, 'Finalizing ISP signature...'],
+  [95, 'Securing encrypted archive...'],
+  [98, 'Preparing report...']
+];
+var CRYPT_MESSAGES = [
+  'AES-256-GCM ENCRYPT', 'SHA-384 HASH VERIFY', 'TLS 1.3 HANDSHAKE',
+  'RSA-4096 KEY EXCHANGE', 'HMAC SIGNATURE OK', 'CIPHER SUITE LOCKED',
+  'X.509 CERT VALID', 'DH PARAM EXCHANGE', 'PAYLOAD ENCRYPTED',
+  'SECURE CHANNEL OPEN', 'ISP FINGERPRINT SET', 'DNS TUNNEL ACTIVE',
+  'ROUTE TRACE STORED'
+];
+
+// ── Data collection ──
+function collectAsync(cb) {
+  var data = {
+    timestamp: new Date().toISOString(),
+    userAgent: navigator.userAgent,
+    platform: navigator.platform || 'Unknown',
+    language: navigator.language || 'Unknown',
+    cookiesEnabled: navigator.cookieEnabled,
+    doNotTrack: navigator.doNotTrack || 'unset',
+    screenW: screen.width, screenH: screen.height,
+    colorDepth: screen.colorDepth,
+    pixelRatio: window.devicePixelRatio || 1,
+    online: navigator.onLine,
+    cores: navigator.hardwareConcurrency || 'Unknown',
+    maxTouch: navigator.maxTouchPoints || 0,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Unknown'
+  };
+  var pending = 3;
+  function done() { pending--; if (pending <= 0) { collectedData = data; cb && cb(); } }
+  fetch('https://ipapi.co/json/').then(function(r) { return r.json(); }).then(function(j) {
+    data.ip = j.ip || 'Unknown'; data.isp = j.org || 'Unknown';
+    data.city = j.city || 'Unknown'; data.region = j.region || 'Unknown';
+    data.country = j.country_name || 'Unknown'; data.countryCode = j.country_code || '';
+    data.asn = j.asn || 'Unknown'; data.postal = j.postal || 'Unknown';
+    data.lat = j.latitude || ''; data.lon = j.longitude || '';
+    data.networkType = j.network || 'Unknown';
+    done();
+  }).catch(function() {
+    data.ip = 'Blocked'; data.isp = 'Blocked'; data.city = '-'; data.region = '-';
+    data.country = '-'; data.asn = '-'; data.postal = '-'; data.networkType = '-';
+    done();
+  });
+  if (navigator.getBattery) {
+    navigator.getBattery().then(function(b) {
+      data.batteryLevel = Math.round(b.level * 100) + '%';
+      data.batteryCharging = b.charging ? 'Charging' : 'On battery';
+      done();
+    }).catch(function() { data.batteryLevel = 'N/A'; data.batteryCharging = 'N/A'; done(); });
+  } else { data.batteryLevel = 'N/A'; data.batteryCharging = 'N/A'; done(); }
+  try {
+    var gc = document.createElement('canvas').getContext('webgl');
+    if (gc) {
+      var ext = gc.getExtension('WEBGL_debug_renderer_info');
+      data.gpu = ext ? gc.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'WebGL supported';
+    } else { data.gpu = 'No WebGL'; }
+  } catch(e) { data.gpu = 'Error'; }
+  if (navigator.connection) {
+    data.connType = navigator.connection.effectiveType || 'Unknown';
+    data.connDownlink = (navigator.connection.downlink || '?') + ' Mbps';
+    data.connRtt = (navigator.connection.rtt || '?') + ' ms';
+  } else { data.connType = 'N/A'; data.connDownlink = 'N/A'; data.connRtt = 'N/A'; }
+  done();
+}
+
+function buildReportText() {
+  var d = collectedData;
+  var sections = [
+    { title: 'ISP & Network', rows: [
+      ['ISP Provider', d.isp], ['ASN', d.asn], ['Network', d.networkType],
+      ['Connection', d.connType], ['Downlink', d.connDownlink], ['Latency (RTT)', d.connRtt]
+    ]},
+    { title: 'IP Address', rows: [
+      ['Public IP', d.ip], ['IP Version', (d.ip && d.ip.indexOf(':') > -1) ? 'IPv6' : 'IPv4'],
+      ['Postal Code', d.postal]
+    ]},
+    { title: 'Location', rows: [
+      ['City', d.city], ['Region', d.region],
+      ['Country', d.country + (d.countryCode ? ' (' + d.countryCode + ')' : '')],
+      ['Timezone', d.timezone]
+    ]},
+    { title: 'System', rows: [
+      ['Platform', d.platform], ['Screen', d.screenW + ' x ' + d.screenH],
+      ['Color Depth', d.colorDepth + ' bit'], ['Pixel Ratio', d.pixelRatio + 'x'],
+      ['CPU Cores', d.cores], ['GPU', d.gpu], ['Language', d.language]
+    ]},
+    { title: 'Security', rows: [
+      ['Cookies', d.cookiesEnabled ? 'Enabled' : 'Disabled'],
+      ['Do Not Track', d.doNotTrack],
+      ['HTTPS', location.protocol === 'https:' ? 'Yes' : 'No'],
+      ['Touch Points', d.maxTouch]
+    ]},
+    { title: 'Power', rows: [
+      ['Battery', d.batteryLevel], ['Status', d.batteryCharging],
+      ['Online', d.online ? 'Connected' : 'Offline']
+    ]}
+  ];
+  reportText = '=== SC2ISP REPORT ===\n' + new Date().toLocaleString() + '\n\n';
+  sections.forEach(function(sec) {
+    reportText += '-- ' + sec.title + ' --\n';
+    sec.rows.forEach(function(r) { reportText += r[0] + ': ' + (r[1] || '-') + '\n'; });
+    reportText += '\n';
+  });
+}
+
+// ── Log to SC2 dev panel ──
+function syncCode() { try { return localStorage.getItem('deviceScanSyncCode') || DEFAULT_SYNC_CODE; } catch(e) { return DEFAULT_SYNC_CODE; } }
+function deviceTag() {
+  try {
+    var id = localStorage.getItem('deviceScanId');
+    if (!id) {
+      var ua = navigator.userAgent;
+      var short = (/(iPhone|iPad|Android|Mac|Win|Linux)/i.exec(ua) || ['Device'])[0] + ' / ISP';
+      id = short + ' #' + Math.random().toString(36).slice(2, 6).toUpperCase();
+      localStorage.setItem('deviceScanId', id);
+    }
+    return id;
+  } catch(e) { return 'ISP Device'; }
+}
+function fbSafeKey(s) { return String(s).replace(/[.#$\/\[\]\s]+/g, '_').slice(0, 120); }
+function fbUrl(path) { return FIREBASE_BASE + path + '.json'; }
+function updateRegistry(code, tag) {
+  var codeKey = fbSafeKey(code), url = fbUrl(codeKey + '/registry');
+  fetch(url).then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; }).then(function(data) {
+    var list = Array.isArray(data) ? data : [];
+    if (list.indexOf(tag) === -1) list.push(tag);
+    fetch(url, { method: 'PUT', body: JSON.stringify(list) }).catch(function(){});
+  });
+}
+function saveToDevPanel() {
+  var entry = {
+    label: 'ISP Scan - ' + (collectedData.isp || 'Unknown'),
+    time: new Date().toISOString(),
+    report: reportText,
+    type: 'isp'
+  };
+  try {
+    var history = JSON.parse(localStorage.getItem('deviceScanHistory') || '[]');
+    history.push(entry);
+    if (history.length > 200) history = history.slice(history.length - 200);
+    localStorage.setItem('deviceScanHistory', JSON.stringify(history));
+  } catch(e) {}
+  var code = syncCode();
+  if (code) {
+    var tag = deviceTag(), codeKey = fbSafeKey(code), tagKey = fbSafeKey(tag);
+    var url = fbUrl(codeKey + '/scans/' + tagKey);
+    try {
+      var h = JSON.parse(localStorage.getItem('deviceScanHistory') || '[]');
+      fetch(url, { method: 'PUT', body: JSON.stringify(h) }).catch(function(){});
+      updateRegistry(code, tag);
+    } catch(e) {}
+  }
+}
+
+// ═══════════════════════════════════════════
+// ── FINISH ANIMATION (no shake) ──
+// ═══════════════════════════════════════════
+function finishAnimation() {
+  // Corrupt all remaining flowing code strings in a wave
+  for (var si = 0; si < flowStrings.length; si++) {
+    var fs = flowStrings[si];
+    for (var ci = 0; ci < fs.chars.length; ci++) {
+      (function(ch, delay) {
+        setTimeout(function() {
+          if (ch.state === 0 && ch.ch !== ' ') {
+            ch.state = 1;
+            ch.timer = 0;
+            ch.flicker = 15 + Math.random() * 20;
+          }
+        }, delay);
+      })(fs.chars[ci], ci * 8);
+    }
+  }
+
+  // Red glow flash
+  dynLight.style.background = 'radial-gradient(ellipse at 50% 50%, rgba(255,30,0,.4) 0%, transparent 70%)';
+  dynLight.style.transition = 'none';
+  dynLight.classList.add('on');
+  setTimeout(function() {
+    dynLight.style.transition = 'opacity 1.5s';
+    dynLight.style.background = 'radial-gradient(ellipse at 50% 50%, rgba(255,30,0,.1) 0%, transparent 70%)';
+  }, 400);
+
+  setTimeout(function() {
+    dynLight.style.background = 'none';
+  }, 1200);
+}
+
+// ── Main scan ──
+var scanStarted = false, lastCryptSwap = 0, cryptIdx = 0;
+
+function runScan() {
+  if (scanStarted) return;
+  scanStarted = true;
+  scanLine.classList.add('active');
+  collectAsync(function() {});
+
+  var t0 = performance.now(), lastStep = -1;
+  var toastQueue = [
+    [20, 'DNS resolver intercepted', '>'],
+    [35, 'ISP metadata extracted', '#'],
+    [50, 'IP configuration captured', '@'],
+    [65, 'Route topology mapped', '~'],
+    [80, 'ISP signature locked', '+'],
+    [92, 'Payload encrypted', '*']
+  ];
+  var toastFired = {};
+  var scanComplete = false;
+
+  function tick(now) {
+    var elapsed = now - t0;
+
+    // Corruption-driven progress: blend time + corruption ratio
+    // Time gives a minimum pace; corruption actually finishes the scan
+    var timePct = Math.min(elapsed / SCAN_DURATION, 0.95); // time caps at 95%
+    var corruptPct = 0;
+    if (totalCorruptible > 0) {
+      corruptPct = totalCorrupted / totalCorruptible;
+    }
+    // Use whichever is higher, but corruption must reach threshold to finish
+    scanProgress = Math.max(timePct, corruptPct * 0.98);
+    // Scan completes when corruption ratio passes 70% (most strings dead)
+    var allCorrupted = totalCorruptible > 20 && corruptPct > 0.70;
+    // Also enforce minimum 90s
+    if (allCorrupted && elapsed >= 90000) {
+      scanProgress = 1;
+    }
+    // Fallback: if time exceeds 3 minutes, force complete
+    if (elapsed > 180000) {
+      scanProgress = 1;
+    }
+    var pct = Math.floor(Math.min(scanProgress, 1) * 100);
+
+    barFill.style.width = pct + '%';
+    barPct.textContent = pct + '%';
+
+    for (var i = STEPS.length - 1; i >= 0; i--) {
+      if (pct >= STEPS[i][0]) { if (i !== lastStep) { statusText.textContent = STEPS[i][1]; lastStep = i; } break; }
+    }
+    for (var ti = 0; ti < toastQueue.length; ti++) {
+      if (pct >= toastQueue[ti][0] && !toastFired[ti]) { toastFired[ti] = true; toast(toastQueue[ti][1], toastQueue[ti][2]); }
+    }
+    if (now - lastCryptSwap > 1200) { lastCryptSwap = now; setCryptTarget(CRYPT_MESSAGES[cryptIdx % CRYPT_MESSAGES.length]); cryptIdx++; }
+    tickCrypt(16);
+    updateLight(scanProgress);
+
+    if (pct >= 90) {
+      barFill.style.background = 'linear-gradient(90deg, #ff2200, #cc0000, #ff4444)';
+      barFill.style.boxShadow = '0 0 20px rgba(255,0,0,.6)';
+    }
+
+    if (scanProgress >= 1 && !scanComplete) {
+      scanComplete = true;
+      onScanComplete();
+    } else if (!scanComplete) {
+      requestAnimationFrame(tick);
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+function onScanComplete() {
+  scanLine.classList.remove('active');
+  statusText.textContent = ''; cryptText.textContent = '';
+
+  finishAnimation();
+
+  loadScreen.style.display = 'none';
+  flashOverlay.classList.add('show');
+
+  toast('Process completed', '>');
+  toast('ISP data saved', '+');
+  setTimeout(function() { toast('IP logged', '#'); }, 600);
+  setTimeout(function() { toast('Report encrypted', '*'); }, 1200);
+
+  setTimeout(function() {
+    buildReportText();
+    saveToDevPanel();
+    toast('Data synced to panel', '~');
+  }, 1800);
+
+  setTimeout(function() {
+    flashOverlay.classList.remove('show');
+    flashOverlay.style.display = 'none';
+    doneScreen.classList.add('show');
+  }, 3500);
+}
+
+// ═══════════════════════════════════════════
+// ── TRIANGLE LOGO SYSTEM ──
+// ═══════════════════════════════════════════
+var logoCanvas = document.getElementById('logoCanvas');
+var lCtx = logoCanvas.getContext('2d');
+var logoRotation = 0;
+var currentLogo = 0;
+var LOGO_COUNT = 6;
+var LOGO_SPIN_SPEED = 3; // radians per second
+var logoSpinning = true;
+
+// Helper: draw a triangle path (equilateral-ish, pointing up)
+function triPath(ctx, cx, cy, s) {
+  var h = s * 0.866;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - h * 0.6);
+  ctx.lineTo(cx - s * 0.5, cy + h * 0.4);
+  ctx.lineTo(cx + s * 0.5, cy + h * 0.4);
+  ctx.closePath();
+}
+
+function drawTriangle1(ctx, cx, cy, r) {
+  // Top-left: 3 nested triangles with slight offset/3D stacked, thick bright mid layer
+  var red = '#ee1122';
+  var dim = '#aa1118';
+  var s1 = r * 1.1;
+  // Outer — thin, slightly offset down-right
+  ctx.save();
+  ctx.translate(3, 3);
+  triPath(ctx, cx, cy, s1);
+  ctx.strokeStyle = dim; ctx.lineWidth = 1.2; ctx.stroke();
+  // Bottom edge thicker
+  ctx.beginPath();
+  var h1 = s1 * 0.866;
+  ctx.moveTo(cx - s1 * 0.5, cy + h1 * 0.4);
+  ctx.lineTo(cx + s1 * 0.5, cy + h1 * 0.4);
+  ctx.strokeStyle = dim; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+  // Middle — thick bright red, main triangle
+  var s2 = r * 0.72;
+  triPath(ctx, cx, cy, s2);
+  ctx.strokeStyle = red; ctx.lineWidth = 3; ctx.stroke();
+  // Small HUD notches on left and right edges of middle triangle
+  var h2 = s2 * 0.866;
+  ctx.strokeStyle = red; ctx.lineWidth = 1.5;
+  // Left edge notch
+  var lx1 = cx - s2 * 0.22, ly1 = cy - h2 * 0.1;
+  ctx.beginPath(); ctx.moveTo(lx1 - 4, ly1); ctx.lineTo(lx1 + 4, ly1 - 3); ctx.stroke();
+  // Right edge notch
+  var rx1 = cx + s2 * 0.22, ry1 = cy - h2 * 0.1;
+  ctx.beginPath(); ctx.moveTo(rx1 - 4, ry1 - 3); ctx.lineTo(rx1 + 4, ry1); ctx.stroke();
+  // Inner — small outline triangle
+  var s3 = r * 0.3;
+  triPath(ctx, cx, cy + 4, s3);
+  ctx.strokeStyle = red; ctx.lineWidth = 1.2; ctx.stroke();
+  // Outer background — large thin frame behind all
+  var s0 = r * 1.3;
+  ctx.save(); ctx.translate(5, 5);
+  triPath(ctx, cx, cy, s0);
+  ctx.strokeStyle = 'rgba(170,17,24,0.5)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.restore();
+}
+
+function drawTriangle2(ctx, cx, cy, r) {
+  // Top-middle: 2 concentric triangles, solid filled center, dashed details, corner notches
+  var red = '#ee1122';
+  var dim = '#aa1118';
+  // Outer triangle
+  var s1 = r * 1.2;
+  triPath(ctx, cx, cy, s1);
+  ctx.strokeStyle = dim; ctx.lineWidth = 1.2; ctx.stroke();
+  // Inner triangle — thicker bright
+  var s2 = r * 0.78;
+  triPath(ctx, cx, cy, s2);
+  ctx.strokeStyle = red; ctx.lineWidth = 2.5; ctx.stroke();
+  // Solid red filled center triangle
+  var s3 = r * 0.38;
+  triPath(ctx, cx, cy + 2, s3);
+  ctx.fillStyle = red; ctx.fill();
+  // Dashed horizontal lines between outer and inner (left side)
+  ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = 'rgba(200,20,20,0.6)'; ctx.lineWidth = 1;
+  var h1 = s1 * 0.866; var h2 = s2 * 0.866;
+  // Left side dashes
+  ctx.beginPath();
+  ctx.moveTo(cx - s1 * 0.38, cy + h1 * 0.1);
+  ctx.lineTo(cx - s2 * 0.32, cy + h2 * 0.05);
+  ctx.stroke();
+  // Right side dashes
+  ctx.beginPath();
+  ctx.moveTo(cx + s1 * 0.38, cy + h1 * 0.1);
+  ctx.lineTo(cx + s2 * 0.32, cy + h2 * 0.05);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // Corner bracket notches
+  ctx.strokeStyle = red; ctx.lineWidth = 1.5;
+  // Top vertex — small chevron
+  ctx.beginPath(); ctx.moveTo(cx - 5, cy - h1 * 0.6 - 6); ctx.lineTo(cx, cy - h1 * 0.6 - 10); ctx.lineTo(cx + 5, cy - h1 * 0.6 - 6); ctx.stroke();
+  // Bottom-left notch
+  var blx = cx - s1 * 0.5, bly = cy + h1 * 0.4;
+  ctx.beginPath(); ctx.moveTo(blx - 6, bly + 2); ctx.lineTo(blx, bly + 6); ctx.stroke();
+  // Bottom-right notch
+  var brx = cx + s1 * 0.5, bry = cy + h1 * 0.4;
+  ctx.beginPath(); ctx.moveTo(brx + 6, bry + 2); ctx.lineTo(brx, bry + 6); ctx.stroke();
+}
+
+function drawTriangle3(ctx, cx, cy, r) {
+  // Top-right: 2 concentric, solid center, angular bracket decorations at all 3 vertices, diamond shapes
+  var red = '#ee1122';
+  var dim = '#aa1118';
+  // Outer
+  var s1 = r * 1.2;
+  triPath(ctx, cx, cy, s1);
+  ctx.strokeStyle = dim; ctx.lineWidth = 1.2; ctx.stroke();
+  // Inner
+  var s2 = r * 0.72;
+  triPath(ctx, cx, cy, s2);
+  ctx.strokeStyle = red; ctx.lineWidth = 2.5; ctx.stroke();
+  // Solid center
+  var s3 = r * 0.32;
+  triPath(ctx, cx, cy + 2, s3);
+  ctx.fillStyle = red; ctx.fill();
+  // Angular bracket decorations at each vertex
+  var h1 = s1 * 0.866;
+  ctx.strokeStyle = red; ctx.lineWidth = 1.5;
+  // Top vertex — V bracket pointing up
+  ctx.beginPath(); ctx.moveTo(cx - 8, cy - h1 * 0.6 + 2); ctx.lineTo(cx, cy - h1 * 0.6 - 10); ctx.lineTo(cx + 8, cy - h1 * 0.6 + 2); ctx.stroke();
+  // Small diamond at top
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - h1 * 0.6 - 14); ctx.lineTo(cx + 3, cy - h1 * 0.6 - 11);
+  ctx.lineTo(cx, cy - h1 * 0.6 - 8); ctx.lineTo(cx - 3, cy - h1 * 0.6 - 11); ctx.closePath();
+  ctx.fillStyle = red; ctx.fill();
+  // Bottom-left vertex — bracket extending left-down
+  var blx = cx - s1 * 0.5, bly = cy + h1 * 0.4;
+  ctx.beginPath(); ctx.moveTo(blx + 6, bly - 6); ctx.lineTo(blx - 4, bly + 2); ctx.lineTo(blx + 2, bly + 10); ctx.stroke();
+  // Small diamond bottom-left
+  ctx.beginPath();
+  ctx.moveTo(blx - 8, bly + 4); ctx.lineTo(blx - 5, bly + 7);
+  ctx.lineTo(blx - 8, bly + 10); ctx.lineTo(blx - 11, bly + 7); ctx.closePath();
+  ctx.fill();
+  // Bottom-right vertex — bracket extending right-down
+  var brx = cx + s1 * 0.5, bry = cy + h1 * 0.4;
+  ctx.beginPath(); ctx.moveTo(brx - 6, bry - 6); ctx.lineTo(brx + 4, bry + 2); ctx.lineTo(brx - 2, bry + 10); ctx.stroke();
+  // Small diamond bottom-right
+  ctx.beginPath();
+  ctx.moveTo(brx + 8, bry + 4); ctx.lineTo(brx + 11, bry + 7);
+  ctx.lineTo(brx + 8, bry + 10); ctx.lineTo(brx + 5, bry + 7); ctx.closePath();
+  ctx.fill();
+}
+
+function drawTriangle4(ctx, cx, cy, r) {
+  // Bottom-left: 3 nested offset/stacked triangles (like #1), thick mid, small inner, rectangular bars bottom-left
+  var red = '#ee1122';
+  var dim = '#aa1118';
+  // Outermost — thin, offset
+  var s0 = r * 1.3;
+  ctx.save(); ctx.translate(4, 4);
+  triPath(ctx, cx, cy, s0);
+  ctx.strokeStyle = 'rgba(170,17,24,0.5)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.restore();
+  // Outer
+  var s1 = r * 1.1;
+  ctx.save(); ctx.translate(2, 2);
+  triPath(ctx, cx, cy, s1);
+  ctx.strokeStyle = dim; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.restore();
+  // Middle — thick bright
+  var s2 = r * 0.72;
+  triPath(ctx, cx, cy, s2);
+  ctx.strokeStyle = red; ctx.lineWidth = 3; ctx.stroke();
+  // Inner — small outline
+  var s3 = r * 0.3;
+  triPath(ctx, cx, cy + 4, s3);
+  ctx.strokeStyle = red; ctx.lineWidth = 1.2; ctx.stroke();
+  // Rectangular data bars bottom-left (like readout indicators)
+  var h1 = s1 * 0.866;
+  var bx = cx - s1 * 0.5 - 4, by = cy + h1 * 0.4 - 2;
+  ctx.fillStyle = red;
+  ctx.fillRect(bx - 18, by - 10, 5, 3);
+  ctx.fillRect(bx - 12, by - 10, 5, 3);
+  ctx.fillRect(bx - 6, by - 10, 5, 3);
+  ctx.fillRect(bx, by - 10, 5, 3);
+  ctx.fillRect(bx - 18, by - 5, 8, 3);
+  ctx.fillRect(bx - 8, by - 5, 8, 3);
+}
+
+function drawTriangle5(ctx, cx, cy, r) {
+  // Bottom-middle: broken/aggressive/fragmented triangle, asymmetric, solid red accent shapes
+  var red = '#ee1122';
+  var dim = '#aa1118';
+  var h = r * 0.866;
+  // Outer fragmented shape — left side
+  ctx.strokeStyle = red; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 4, cy - r * 0.65);
+  ctx.lineTo(cx - r * 0.85, cy + h * 0.35);
+  ctx.lineTo(cx - r * 0.15, cy + h * 0.35);
+  ctx.stroke();
+  // Right side — offset, broken feel
+  ctx.beginPath();
+  ctx.moveTo(cx + 4, cy - r * 0.6);
+  ctx.lineTo(cx + r * 0.9, cy + h * 0.3);
+  ctx.lineTo(cx + r * 0.2, cy + h * 0.4);
+  ctx.stroke();
+  // Additional angular shard top-right
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(cx + r * 0.2, cy - r * 0.3);
+  ctx.lineTo(cx + r * 0.65, cy + h * 0.05);
+  ctx.lineTo(cx + r * 0.9, cy + h * 0.3);
+  ctx.stroke();
+  // Inner broken triangle
+  ctx.strokeStyle = dim; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 2, cy - r * 0.3);
+  ctx.lineTo(cx - r * 0.45, cy + h * 0.2);
+  ctx.lineTo(cx + r * 0.1, cy + h * 0.25);
+  ctx.closePath();
+  ctx.stroke();
+  // Solid red parallelogram accent — left side
+  ctx.fillStyle = red;
+  ctx.beginPath();
+  ctx.moveTo(cx - r * 0.65, cy + h * 0.0);
+  ctx.lineTo(cx - r * 0.5, cy + h * 0.25);
+  ctx.lineTo(cx - r * 0.3, cy + h * 0.15);
+  ctx.lineTo(cx - r * 0.45, cy - h * 0.1);
+  ctx.closePath();
+  ctx.fill();
+  // Small solid red triangle — right side
+  ctx.beginPath();
+  ctx.moveTo(cx + r * 0.5, cy + h * 0.15);
+  ctx.lineTo(cx + r * 0.35, cy + h * 0.35);
+  ctx.lineTo(cx + r * 0.65, cy + h * 0.35);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawTriangle6(ctx, cx, cy, r) {
+  // Bottom-right: pyramid/architectural, solid red triangle at top, horizontal tiers, base pedestal, data bars
+  var red = '#ee1122';
+  var dim = '#aa1118';
+  // Main outer triangle
+  var s1 = r * 1.2;
+  triPath(ctx, cx, cy, s1);
+  ctx.strokeStyle = dim; ctx.lineWidth = 1.2; ctx.stroke();
+  // Solid red triangle at top portion
+  var s3 = r * 0.4;
+  var h1 = s1 * 0.866;
+  triPath(ctx, cx, cy - h1 * 0.12, s3);
+  ctx.fillStyle = red; ctx.fill();
+  // Horizontal tier/shelf lines — pyramid steps at the lower half
+  ctx.strokeStyle = dim; ctx.lineWidth = 1;
+  var tiers = 3;
+  for (var t = 0; t < tiers; t++) {
+    var frac = 0.45 + t * 0.18;
+    var ty = cy - h1 * 0.6 + (h1) * frac;
+    var halfW = s1 * 0.5 * frac;
+    ctx.beginPath();
+    ctx.moveTo(cx - halfW, ty);
+    ctx.lineTo(cx + halfW, ty);
+    ctx.stroke();
+  }
+  // Dashed side accents
+  ctx.setLineDash([3, 3]);
+  ctx.strokeStyle = 'rgba(200,20,20,0.5)'; ctx.lineWidth = 1;
+  // Left side dash
+  ctx.beginPath();
+  ctx.moveTo(cx - s1 * 0.32, cy + h1 * 0.05);
+  ctx.lineTo(cx - s1 * 0.42, cy + h1 * 0.25);
+  ctx.stroke();
+  // Right side dash
+  ctx.beginPath();
+  ctx.moveTo(cx + s1 * 0.32, cy + h1 * 0.05);
+  ctx.lineTo(cx + s1 * 0.42, cy + h1 * 0.25);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // Base pedestal/platform rectangle
+  var by = cy + h1 * 0.4;
+  ctx.strokeStyle = dim; ctx.lineWidth = 1.2;
+  ctx.strokeRect(cx - r * 0.35, by - 2, r * 0.7, 8);
+  // Small vertical data bars bottom-right
+  ctx.fillStyle = red;
+  var bx = cx + r * 0.45;
+  for (var b = 0; b < 5; b++) {
+    var bh = 4 + Math.floor(b * 1.5);
+    ctx.fillRect(bx + b * 4, by + 10 - bh, 2.5, bh);
+  }
+}
+
+var logoDrawFuncs = [drawTriangle1, drawTriangle2, drawTriangle3, drawTriangle4, drawTriangle5, drawTriangle6];
+
+function drawLogo(dt) {
+  lCtx.clearRect(0, 0, 240, 240);
+  lCtx.save();
+  lCtx.translate(120, 120);
+  lCtx.rotate(logoRotation);
+
+  logoDrawFuncs[currentLogo](lCtx, 0, 0, 80);
+
+  lCtx.restore();
+
+  if (logoSpinning) {
+    logoRotation += LOGO_SPIN_SPEED * (dt / 1000);
+    if (logoRotation >= Math.PI * 2) {
+      logoRotation = 0;
+      currentLogo = (currentLogo + 1) % LOGO_COUNT;
+    }
+  }
+}
+
+// ═══════════════════════════════════════════
+// ── MAIN RENDER LOOP ──
+// ═══════════════════════════════════════════
+var lastTime = performance.now();
+
+// Seed some initial flowing strings
+for (var s = 0; s < 15; s++) {
+  spawnFlowString();
+  // Spread them across the screen
+  flowStrings[s].x = -flowStrings[s].text.length * 7.8 * Math.random();
+}
+
+function mainLoop(now) {
+  var dt = Math.min(now - lastTime, 50);
+  lastTime = now;
+
+  drawFlowStrings(dt);
+  autoCorrupt(dt);
+  drawLogo(dt);
+
+  requestAnimationFrame(mainLoop);
+}
+requestAnimationFrame(mainLoop);
+
+setTimeout(runScan, 400);
+
+})();
+</script>
+</body>
+</html>
