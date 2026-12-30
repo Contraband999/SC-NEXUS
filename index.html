@@ -243,6 +243,11 @@ canvas#fx{position:absolute;inset:0;width:1280px;height:720px;display:block}
 .mic.rec{background:var(--red);color:#fff;animation:micpulse 1s infinite}
 @keyframes micpulse{0%,100%{box-shadow:0 0 0 rgba(255,39,64,.6)}50%{box-shadow:0 0 18px rgba(255,39,64,.85)}}
 #aiSend{flex:0 0 auto;height:46px;border-radius:10px}
+#aiSend.stop{background:linear-gradient(180deg,#ff8a9a,#8b0a1c)}
+#aiCtrls{flex:0 0 auto;display:flex;gap:8px;padding:0 16px 2px}
+.ctl{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--red-soft);background:rgba(255,39,64,.06);border:1px solid var(--line);border-radius:5px;padding:6px 11px;cursor:pointer}
+.ctl:hover{color:#fff;border-color:var(--red)}
+.pz{font-size:9px;padding:6px 10px}
 #aiBoot{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(100% 80% at 50% 50%,rgba(139,10,28,.28),#070304 76%)}
 #aiBoot.on{display:flex}
 #aiBoot .abx{width:min(560px,86vw);display:flex;flex-direction:column;align-items:center;gap:14px}
@@ -310,8 +315,8 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
 
     <!-- HUD scene -->
     <div id="hudScene" class="layer">
-      <div id="topbar"><span>ONYX_ONI CONTROLLER VER. 2.2</span><span>BUILD ON1 - 7724.042</span></div>
-      <div id="ver">VER. 2.2</div>
+      <div id="topbar"><span>ONYX_ONI CONTROLLER VER. 2.3</span><span>BUILD ON1 - 7724.042</span></div>
+      <div id="ver">VER. 2.3</div>
       <div class="panel" id="pBios"><div class="ph" id="biosPh">+ SYS INITIALISING + SYS INITIALISING + SYS INITIALISING +</div><div class="pb" id="biosBody"></div></div>
       <div id="biosFoot">ONI CORE BOOT SEQUENCE<br>SYS INITIALISATION</div>
       <div class="panel" id="pRes"><div class="ph">SYSTEM RESOURCES<span class="x">+</span></div><div class="pb" id="resBody"></div></div>
@@ -361,7 +366,7 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
     <input id="codeInput" class="code-ipt" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="----">
     <div class="code-err" id="codeErr"></div>
     <button class="scx-btn big" id="codeSubmit">UNLOCK</button>
-    <div style="margin-top:24px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.35)">BUILD v2.2</div>
+    <div style="margin-top:24px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.35)">BUILD v2.3</div>
   </div>
 
   <!-- AI TERMINAL -->
@@ -378,6 +383,7 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
     </div></div>
     <div id="aiStage"><canvas id="voxCanvas" width="600" height="260"></canvas><div id="aiStatus">ONLINE</div></div>
     <div id="aiLog"></div>
+    <div id="aiCtrls"><button class="ctl" id="aiNew">NEW CHAT</button><button class="ctl" id="aiRegen">REGEN</button></div>
     <div id="aiInputRow">
       <button class="mic" id="aiMic" title="Voice input">MIC</button>
       <textarea id="aiInput" rows="1" placeholder="Message SC-NEXUS&hellip;"></textarea>
@@ -398,6 +404,12 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
         </select></div>
         <div class="frow"><input class="scx-ipt" id="setBase" placeholder="Base URL (custom only, e.g. http://localhost:11434/v1)"></div>
         <div class="frow"><input class="scx-ipt" id="setModel" placeholder="Model (e.g. gpt-4o / anthropic/claude-sonnet-4 / llama3)"></div>
+        <div class="frow" id="presets">
+          <button class="scx-btn ghost pz" data-pv="openai" data-pm="gpt-4o">GPT-4o</button>
+          <button class="scx-btn ghost pz" data-pv="openai" data-pm="gpt-4o-mini">4o-mini</button>
+          <button class="scx-btn ghost pz" data-pv="anthropic" data-pm="claude-sonnet-4-5">Claude Sonnet</button>
+          <button class="scx-btn ghost pz" data-pv="openrouter" data-pm="meta-llama/llama-3.3-70b-instruct">Llama 3.3</button>
+        </div>
         <div class="frow"><input class="scx-ipt" id="setKey" type="password" placeholder="API key"></div>
         <div class="frow"><textarea class="scx-ipt" id="setSys" rows="3" placeholder="System prompt &mdash; persona &amp; behavior"></textarea></div>
         <div class="frow"><button class="scx-btn" id="setSave">Save</button><button class="scx-btn ghost" id="setTest">Test connection</button></div>
@@ -727,7 +739,9 @@ function runAiBoot(done){
 function openAI(){show('scrAI');document.getElementById('aiVoiceToggle').textContent='VOICE: '+(CFG.voiceOn?'ON':'OFF');
   var wb=document.getElementById('aiWeb');wb.textContent='WEB: '+(webOn?'ON':'OFF');wb.style.color=webOn?'#4eff8a':'';
   runAiBoot(function(){
-    if(!aiLog.children.length){addMsg('ai',CFG.key?'SC-NEXUS online. What do you need?':'SC-NEXUS online. Open SETTINGS and connect a model to begin.');}
+    if(!aiLog.children.length){var h=[];try{h=JSON.parse(lsGet('scx_hist','[]'))||[];}catch(e){h=[];}
+      if(h.length){history=h.slice();h.forEach(function(mm){addMsg(mm.role,mm.content);});var last=aiLog.querySelector('.msg.ai:last-child');if(last)addCopy(last);}
+      else addMsg('ai',CFG.key?'SC-NEXUS online. What do you need?':'SC-NEXUS online. Open SETTINGS and connect a model to begin.');}
     setTimeout(function(){var ip=document.getElementById('aiInput');if(ip)ip.focus();},60);
   });}
 
@@ -767,42 +781,52 @@ function streamSSE(resp,onData,onEnd){var reader=resp.body.getReader(),dec=new T
   function pump(){return reader.read().then(function(res){if(res.done){onEnd();return;}buf+=dec.decode(res.value,{stream:true});var lines=buf.split('\n');buf=lines.pop();
     lines.forEach(function(ln){ln=ln.trim();if(ln.indexOf('data:')===0){var data=ln.slice(5).trim();if(data&&data!=='[DONE]')onData(data);}});return pump();});}
   return pump();}
-function aiComplete(msgs,onDelta,onDone){var pc=providerCfg();
+function aiComplete(msgs,onDelta,onDone,signal){var pc=providerCfg();
   if(!CFG.key){onDone&&onDone('','No API key \u2014 open SETTINGS.');return;}
   if(!pc.model){onDone&&onDone('','No model set \u2014 open SETTINGS.');return;}
   if(pc.p==='anthropic'){
     var sys='',m=[];msgs.forEach(function(x){if(x.role==='system')sys+=x.content+'\n';else m.push({role:x.role,content:x.content});});
     var full='';
-    fetch(pc.base+'/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':CFG.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:pc.model,max_tokens:2048,system:sys||undefined,messages:m,stream:true})}).then(function(resp){
+    fetch(pc.base+'/v1/messages',{method:'POST',signal:signal,headers:{'Content-Type':'application/json','x-api-key':CFG.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:pc.model,max_tokens:2048,system:sys||undefined,messages:m,stream:true})}).then(function(resp){
       if(!resp.ok)return resp.text().then(function(t){onDone&&onDone('','HTTP '+resp.status+': '+t.slice(0,180));});
       return streamSSE(resp,function(j){try{var o=JSON.parse(j);if(o.type==='content_block_delta'&&o.delta&&o.delta.text){full+=o.delta.text;onDelta&&onDelta(o.delta.text,full);}}catch(e){}},function(){onDone&&onDone(full,null);});
-    }).catch(function(e){onDone&&onDone('','Network error: '+((e&&e.message)||e));});
+    }).catch(function(e){if(e&&e.name==='AbortError'){onDone&&onDone(full,null);return;}onDone&&onDone('','Network error: '+((e&&e.message)||e));});
     return;}
   var headers={'Content-Type':'application/json','Authorization':'Bearer '+CFG.key};
   if(pc.p==='openrouter'){headers['HTTP-Referer']=location.origin;headers['X-Title']='SC-NEXUS';}
   var full2='';
-  fetch(pc.base+'/chat/completions',{method:'POST',headers:headers,body:JSON.stringify({model:pc.model,messages:msgs,stream:true})}).then(function(resp){
+  fetch(pc.base+'/chat/completions',{method:'POST',signal:signal,headers:headers,body:JSON.stringify({model:pc.model,messages:msgs,stream:true})}).then(function(resp){
     if(!resp.ok)return resp.text().then(function(t){onDone&&onDone('','HTTP '+resp.status+': '+t.slice(0,180));});
     return streamSSE(resp,function(j){try{var o=JSON.parse(j);var d=o.choices&&o.choices[0]&&o.choices[0].delta&&o.choices[0].delta.content;if(d){full2+=d;onDelta&&onDelta(d,full2);}}catch(e){}},function(){onDone&&onDone(full2,null);});
-  }).catch(function(e){onDone&&onDone('','Network error: '+((e&&e.message)||e));});}
+  }).catch(function(e){if(e&&e.name==='AbortError'){onDone&&onDone(full2,null);return;}onDone&&onDone('','Network error: '+((e&&e.message)||e));});}
 
 /* ---- send ---- */
-var busy=false;
-function sendMsg(){if(busy)return;var inp=document.getElementById('aiInput');var text=(inp.value||'').trim();if(!text)return;
-  inp.value='';inp.style.height='auto';addMsg('user',text);history.push({role:'user',content:text});
+var busy=false,curAbort=null;
+function saveHist(){try{lsSet('scx_hist',JSON.stringify(history.slice(-40)));}catch(e){}}
+function setSendStop(on){var s=document.getElementById('aiSend');s.textContent=on?'STOP':'SEND';s.classList.toggle('stop',on);}
+function runCompletion(){
   var msgs=[];if(CFG.sys)msgs.push({role:'system',content:CFG.sys});msgs=msgs.concat(history.slice(-20));
-  busy=true;thinking=true;setStatus('THINKING');var bubble=addMsg('ai',''),acc='',who=whoTag('ai');
+  busy=true;thinking=true;setStatus('THINKING');setSendStop(true);var bubble=addMsg('ai',''),acc='',who=whoTag('ai'),tickAcc=0;
   bubble.innerHTML=who+'<span class="think">processing<span class="dots"></span></span>';
-  aiComplete(msgs,function(delta,fullSoFar){acc=fullSoFar;bubble.innerHTML=who+mdToHtml(acc)+'<span class="tw-caret"></span>';aiLog.scrollTop=aiLog.scrollHeight;},
-    function(full,errm){busy=false;thinking=false;setStatus('ONLINE');
+  curAbort=(typeof AbortController!=='undefined')?new AbortController():null;
+  aiComplete(msgs,function(delta,fullSoFar){acc=fullSoFar;tickAcc+=delta.length;if(tickAcc>=30){tickAcc=0;try{tick(1500+Math.random()*600,0.02,0.01);}catch(e){}}bubble.innerHTML=who+mdToHtml(acc)+'<span class="tw-caret"></span>';aiLog.scrollTop=aiLog.scrollHeight;},
+    function(full,errm){busy=false;thinking=false;setStatus('ONLINE');setSendStop(false);curAbort=null;
       if(errm){bubble.innerHTML=who+'<span class="bad">'+esc(errm)+'</span>';return;}
-      acc=full||acc;bubble.innerHTML=who+mdToHtml(acc);addCopy(bubble);history.push({role:'assistant',content:acc});aiLog.scrollTop=aiLog.scrollHeight;
+      acc=full||acc;if(!acc){bubble.remove();return;}
+      bubble.innerHTML=who+mdToHtml(acc);addCopy(bubble);history.push({role:'assistant',content:acc});saveHist();aiLog.scrollTop=aiLog.scrollHeight;
       try{tick(760,0.12,0.14,'sine');setTimeout(function(){tick(1010,0.1,0.14,'sine');},90);}catch(e){}
-      speak(acc.replace(/```[\s\S]*?```/g,' code block ').replace(/[*#`>_~]/g,''));});}
-document.getElementById('aiSend').addEventListener('click',sendMsg);
+      speak(acc.replace(/```[\s\S]*?```/g,' code block ').replace(/[*#`>_~]/g,''));},curAbort?curAbort.signal:undefined);}
+function sendMsg(){if(busy)return;var inp=document.getElementById('aiInput');var text=(inp.value||'').trim();if(!text)return;
+  inp.value='';inp.style.height='auto';addMsg('user',text);history.push({role:'user',content:text});saveHist();runCompletion();}
+function regen(){if(busy)return;if(history.length&&history[history.length-1].role==='assistant'){history.pop();var bs=aiLog.querySelectorAll('.msg.ai');if(bs.length)bs[bs.length-1].remove();saveHist();}
+  if(history.length&&history[history.length-1].role==='user'){runCompletion();}}
+document.getElementById('aiSend').addEventListener('click',function(){if(busy){if(curAbort)curAbort.abort();return;}sendMsg();});
 var aiInputEl=document.getElementById('aiInput');
 aiInputEl.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}});
 aiInputEl.addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(120,this.scrollHeight)+'px';});
+document.getElementById('aiNew').addEventListener('click',function(){if(busy&&curAbort)curAbort.abort();history=[];aiLog.innerHTML='';saveHist();addMsg('ai','New session. What do you need?');tick(700,0.1,0.08,'sine');});
+document.getElementById('aiRegen').addEventListener('click',regen);
+(function(){var pz=document.getElementById('presets');if(!pz)return;pz.addEventListener('click',function(ev){var t=ev.target;if(!t||!t.getAttribute)return;var pv=t.getAttribute('data-pv'),pm=t.getAttribute('data-pm');if(!pv||!pm)return;ev.preventDefault();var sp=document.getElementById('setProvider'),sm=document.getElementById('setModel');if(sp)sp.value=pv;if(sm)sm.value=pm;var r=document.getElementById('setResult');if(r)r.innerHTML='<span class="ok">Preset loaded \u2014 add your API key and Save.</span>';try{tick(900,0.08,0.06,'sine');}catch(e){}});})();
 
 /* ---- mic ---- */
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,recing=false,micBtn=document.getElementById('aiMic');
