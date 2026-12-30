@@ -38,6 +38,9 @@ canvas#fx{position:absolute;inset:0;width:1280px;height:720px;display:block}
     radial-gradient(130% 100% at 50% 50%, transparent 58%, rgba(0,0,0,.55) 100%);
   mix-blend-mode:multiply;opacity:.6}
 #dom{position:absolute;inset:0;z-index:20}
+#stage::before,#hub::before{content:"";position:absolute;left:0;right:0;top:0;height:140px;z-index:61;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(255,70,90,.05) 50%,transparent);animation:scansweep 7s linear infinite}
+@keyframes scansweep{0%{transform:translateY(-160px)}100%{transform:translateY(130vh)}}
 #flash{position:absolute;inset:0;z-index:70;pointer-events:none;opacity:0;mix-blend-mode:screen;
   background:radial-gradient(120% 120% at 50% 50%, rgba(255,120,140,.9), rgba(255,39,64,.5) 40%, transparent 72%)}
 .layer{position:absolute;inset:0;opacity:0;transition:opacity .35s ease}
@@ -293,8 +296,8 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
 
     <!-- HUD scene -->
     <div id="hudScene" class="layer">
-      <div id="topbar"><span>ONYX_ONI CONTROLLER VER. 1.9</span><span>BUILD ON1 - 7724.042</span></div>
-      <div id="ver">VER. 1.9</div>
+      <div id="topbar"><span>ONYX_ONI CONTROLLER VER. 2.0</span><span>BUILD ON1 - 7724.042</span></div>
+      <div id="ver">VER. 2.0</div>
       <div class="panel" id="pBios"><div class="ph" id="biosPh">+ SYS INITIALISING + SYS INITIALISING + SYS INITIALISING +</div><div class="pb" id="biosBody"></div></div>
       <div id="biosFoot">ONI CORE BOOT SEQUENCE<br>SYS INITIALISATION</div>
       <div class="panel" id="pRes"><div class="ph">SYSTEM RESOURCES<span class="x">+</span></div><div class="pb" id="resBody"></div></div>
@@ -343,7 +346,7 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
     <input id="codeInput" class="code-ipt" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="----">
     <div class="code-err" id="codeErr"></div>
     <button class="scx-btn big" id="codeSubmit">UNLOCK</button>
-    <div style="margin-top:24px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.35)">BUILD v1.9</div>
+    <div style="margin-top:24px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.35)">BUILD v2.0</div>
   </div>
 
   <!-- AI TERMINAL -->
@@ -542,7 +545,12 @@ function updateParts(){
     ctx.fillStyle='rgba(255,70,90,'+Math.max(0,a)+')';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();}
 }
 function drawBrackets(alpha){if(alpha<=0.01)return;ctx.save();ctx.strokeStyle='rgba(255,39,64,'+alpha+')';ctx.lineWidth=2;const m=46,L=40;
-  [[m,m,1,1],[W-m,m,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]].forEach(c=>{ctx.beginPath();ctx.moveTo(c[0]+c[2]*L,c[1]);ctx.lineTo(c[0],c[1]);ctx.lineTo(c[0],c[1]+c[3]*L);ctx.stroke();});ctx.restore();}
+  [[m,m,1,1],[W-m,m,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]].forEach(c=>{ctx.beginPath();ctx.moveTo(c[0]+c[2]*L,c[1]);ctx.lineTo(c[0],c[1]);ctx.lineTo(c[0],c[1]+c[3]*L);ctx.stroke();
+    for(var k=1;k<=4;k++){ctx.globalAlpha=alpha*0.6;ctx.beginPath();ctx.moveTo(c[0]+c[2]*(L+k*7),c[1]);ctx.lineTo(c[0]+c[2]*(L+k*7),c[1]+c[3]*5);ctx.stroke();}ctx.globalAlpha=1;});
+  ctx.fillStyle='rgba(255,86,107,'+alpha*0.7+')';ctx.font='9px "JetBrains Mono",monospace';
+  ctx.textAlign='left';ctx.fillText('X '+(Math.sin(performance.now()*0.001)*180|0),m+6,m+26);
+  ctx.textAlign='right';ctx.fillText('SYS.LOCK',W-m-6,m+26);ctx.fillText('0x'+((performance.now()*7|0)%0xFFFF).toString(16).toUpperCase(),W-m-6,H-m-18);
+  ctx.textAlign='left';ctx.fillText('SCAN//ACTIVE',m+6,H-m-18);ctx.restore();}
 function drawScan(y,alpha){const g=ctx.createLinearGradient(0,y-32,0,y+32);g.addColorStop(0,'rgba(255,39,64,0)');g.addColorStop(0.5,'rgba(255,90,110,'+alpha+')');g.addColorStop(1,'rgba(255,39,64,0)');
   ctx.fillStyle=g;ctx.fillRect(0,y-32,W,64);ctx.fillStyle='rgba(255,150,170,'+alpha+')';ctx.fillRect(0,y-1,W,2);}
 
@@ -576,6 +584,9 @@ function frame(ts){
   const inHud=t>=T.hud[0]&&t<T.collapse[0]+200;layers.hud.classList.toggle('on',inHud);
   if(inHud){hudTick(t-T.hud[0]);once('hud',()=>{boom(1.1);flash();kick(11);whoosh(0.6,true,0.5);startChatterLoop();});
     const pulse=0.5+0.5*Math.sin(t*0.004);drawEmblem(640,360,118,'rgba(255,39,64,'+(0.5+0.4*pulse)+')',10*pulse);
+    (function(cx,cy,rr){ctx.save();ctx.translate(cx,cy);ctx.rotate(t*0.0008);ctx.strokeStyle='rgba(255,39,64,'+(0.28+0.3*pulse)+')';ctx.lineWidth=1.5;
+      for(var tk=0;tk<60;tk++){var a=tk/60*6.2832,lng=(tk%5===0),r0=rr-(lng?13:6);ctx.beginPath();ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);ctx.stroke();}
+      ctx.rotate(-t*0.0016);for(var o=0;o<4;o++){var oa=o*1.5708;ctx.fillStyle='rgba(255,120,140,.8)';ctx.beginPath();ctx.arc(Math.cos(oa)*rr,Math.sin(oa)*rr,2.6,0,7);ctx.fill();}ctx.restore();})(640,360,168);
     drawScan(((t-T.hud[0])%2400)/2400*H,0.10);}
   if(t>=T.collapse[0])once('collapse',()=>{stopChatterLoop();boom(1.0);flash();kick(9);whoosh(0.8,false,0.6);});
   layers.fin.classList.toggle('on',t>=T.collapse[0]);
@@ -771,16 +782,51 @@ else{micBtn.addEventListener('click',function(){if(recing){rec&&rec.stop();retur
   rec.onresult=function(ev){var t='';for(var i=0;i<ev.results.length;i++)t+=ev.results[i][0].transcript;aiInputEl.value=t;if(ev.results[ev.results.length-1].isFinal)setTimeout(sendMsg,150);};
   try{rec.start();}catch(e){}});}
 
-/* ---- vox speaking animation ---- */
-(function(){var cvx=document.getElementById('voxCanvas'),vx=cvx.getContext('2d'),ph=0;
+/* ---- vox speaking animation (detailed neural-core HUD) ---- */
+(function(){var cvx=document.getElementById('voxCanvas'),vx=cvx.getContext('2d'),ph=0,frame=0,rings=[],hexTick=0;
+  function hexRnd(n){var s='';for(var i=0;i<n;i++)s+='0123456789ABCDEF'[(Math.random()*16)|0];return s;}
+  var hexA=hexRnd(6),hexB=hexRnd(6),freqs=[];for(var q=0;q<64;q++)freqs.push(Math.random());
   function loop(){requestAnimationFrame(loop);var sc=document.getElementById('scrAI');if(!sc||!sc.classList.contains('on'))return;
-    var w=cvx.width,h=cvx.height;vx.clearRect(0,0,w,h);ph+=0.08;var amp=speaking?1:(thinking?0.42:0.14);
-    vx.save();vx.translate(w/2,h/2);vx.strokeStyle='rgba(255,39,64,'+(0.5+0.4*amp)+')';vx.fillStyle='rgba(255,39,64,'+(0.25+0.5*amp)+')';vx.lineWidth=3;vx.shadowColor='#ff2740';vx.shadowBlur=18*amp+6;
-    var r=26+8*Math.sin(ph*2)*amp;vx.beginPath();vx.moveTo(0,-r);vx.lineTo(r*0.866,r*0.5);vx.lineTo(-r*0.866,r*0.5);vx.closePath();vx.stroke();if(amp>0.3)vx.fill();vx.restore();
-    var bars=46,bw=(w/bars)*0.55;
-    for(var i=0;i<bars;i++){var cx=(i+0.5)*(w/bars),env=Math.sin((i/bars)*Math.PI),bh=6+amp*env*(h*0.4)*(0.45+0.55*Math.abs(Math.sin(ph*2+i*0.5)));
-      var g=vx.createLinearGradient(0,h/2-bh,0,h/2+bh);g.addColorStop(0,'rgba(255,86,107,.9)');g.addColorStop(0.5,'rgba(255,39,64,.45)');g.addColorStop(1,'rgba(255,86,107,.9)');vx.fillStyle=g;
-      vx.fillRect(cx-bw/2,h/2-bh,bw,bh*2);}}
+    frame++;var w=cvx.width,h=cvx.height,cx=w/2,cy=h/2;vx.clearRect(0,0,w,h);ph+=0.03;
+    var amp=speaking?1:(thinking?0.45:0.15);
+    /* emitted pulse rings */
+    if(speaking&&frame%9===0)rings.push({r:48,a:0.45});
+    if(thinking&&frame%24===0)rings.push({r:44,a:0.28});
+    for(var i=rings.length-1;i>=0;i--){var R=rings[i];R.r+=1.7;R.a*=0.965;if(R.a<0.02){rings.splice(i,1);continue;}
+      vx.beginPath();vx.strokeStyle='rgba(255,60,80,'+R.a+')';vx.lineWidth=1.4;vx.arc(cx,cy,R.r,0,7);vx.stroke();}
+    /* outer rotating tick ring */
+    vx.save();vx.translate(cx,cy);vx.rotate(ph*0.22);var R1=104;
+    for(var t=0;t<72;t++){var ang=t/72*6.2832,lng=(t%6===0),r0=R1-(lng?11:5);
+      vx.globalAlpha=lng?(0.5+0.4*amp):(0.22+0.2*amp);vx.strokeStyle='#ff2740';vx.lineWidth=lng?1.6:1;
+      vx.beginPath();vx.moveTo(Math.cos(ang)*r0,Math.sin(ang)*r0);vx.lineTo(Math.cos(ang)*R1,Math.sin(ang)*R1);vx.stroke();}
+    vx.globalAlpha=1;vx.restore();
+    /* counter-rotating dashed arcs */
+    vx.save();vx.translate(cx,cy);vx.rotate(-ph*0.4);vx.strokeStyle='rgba(255,86,107,'+(0.3+0.3*amp)+')';vx.lineWidth=2;
+    for(var s=0;s<6;s++){var a0=s/6*6.2832+0.12;vx.beginPath();vx.arc(0,0,88,a0,a0+0.62);vx.stroke();}vx.restore();
+    /* radar sweep */
+    vx.save();vx.translate(cx,cy);vx.rotate(ph*1.1);var sg=vx.createLinearGradient(0,0,96,0);sg.addColorStop(0,'rgba(255,60,80,'+(0.22+0.2*amp)+')');sg.addColorStop(1,'rgba(255,60,80,0)');
+    vx.strokeStyle=sg;vx.lineWidth=2;vx.beginPath();vx.moveTo(0,0);vx.lineTo(96,0);vx.stroke();vx.restore();
+    /* circular equalizer */
+    vx.save();vx.translate(cx,cy);var bars=64;
+    for(var b=0;b<bars;b++){freqs[b]+=( (0.3+0.7*Math.abs(Math.sin(ph*2+b*0.5))) - freqs[b])*0.3;
+      var A=b/bars*6.2832,len=9+amp*freqs[b]*48,x0=Math.cos(A)*52,y0=Math.sin(A)*52,x1=Math.cos(A)*(52+len),y1=Math.sin(A)*(52+len);
+      var g=vx.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba(255,39,64,.12)');g.addColorStop(1,'rgba(255,110,130,'+(0.5+0.5*amp)+')');
+      vx.strokeStyle=g;vx.lineWidth=2.1;vx.beginPath();vx.moveTo(x0,y0);vx.lineTo(x1,y1);vx.stroke();}vx.restore();
+    /* central triangle emblem */
+    vx.save();vx.translate(cx,cy);vx.shadowColor='#ff2740';vx.shadowBlur=14*amp+6;
+    var r=22+6*Math.sin(ph*3)*amp;vx.strokeStyle='rgba(255,70,90,'+(0.7+0.3*amp)+')';vx.lineWidth=2.5;
+    vx.beginPath();vx.moveTo(0,-r);vx.lineTo(r*0.866,r*0.5);vx.lineTo(-r*0.866,r*0.5);vx.closePath();vx.stroke();
+    if(amp>0.3){vx.fillStyle='rgba(255,39,64,'+(0.25+0.4*amp)+')';vx.fill();}
+    var r2=r*0.42;vx.beginPath();vx.moveTo(0,-r2);vx.lineTo(r2*0.866,r2*0.5);vx.lineTo(-r2*0.866,r2*0.5);vx.closePath();vx.fillStyle='rgba(255,150,170,'+(0.4+0.5*amp)+')';vx.fill();vx.restore();
+    /* orbiting satellites */
+    vx.save();vx.translate(cx,cy);for(var o=0;o<3;o++){var oa=ph*0.8+o*2.094;vx.fillStyle='rgba(255,120,140,'+(0.6+0.4*amp)+')';vx.beginPath();vx.arc(Math.cos(oa)*R1,Math.sin(oa)*R1,2.1,0,7);vx.fill();}vx.restore();
+    /* mono readouts */
+    hexTick++;if(hexTick%8===0)hexA=hexRnd(6);if(hexTick%13===0)hexB=hexRnd(6);
+    vx.font='8px "JetBrains Mono",monospace';vx.fillStyle='rgba(255,86,107,.55)';
+    vx.textAlign='left';vx.fillText('AMP '+Math.round(amp*100),10,16);vx.fillText('0x'+hexA,10,h-10);
+    vx.textAlign='right';vx.fillText(speaking?'SYNTH':(thinking?'INFER':'IDLE'),w-10,16);vx.fillText('0x'+hexB,w-10,h-10);
+    vx.textAlign='center';vx.fillStyle='rgba(255,86,107,.35)';vx.fillText('SC-NEXUS // NEURAL LINK',cx,h-10);
+  }
   loop();})();
 
 /* ---- ACCESS CODES (operator = entered with 0653) ---- */
