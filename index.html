@@ -219,6 +219,40 @@ canvas#fx{position:absolute;inset:0;width:1280px;height:720px;display:block}
 .panesrow{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;border-top:1px solid var(--line);margin:0 18px;padding:16px 2px 40px}
 .li .tag2{color:var(--red-soft);font-size:9px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
 .builtin{color:#ffd36b!important}
+/* AI terminal */
+#scrAI{display:none}#scrAI.on{display:flex}
+#aiStage{flex:0 0 auto;position:relative;display:flex;align-items:center;justify-content:center;padding:12px 0 4px}
+#voxCanvas{width:min(560px,86vw);height:auto;max-height:190px;display:block}
+#aiStatus{position:absolute;bottom:2px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--red-soft);opacity:.8}
+#aiLog{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:6px 16px;padding:8px 2px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:86%;font-size:14px;line-height:1.55;word-wrap:break-word;overflow-wrap:anywhere}
+.msg .who{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.2em;opacity:.6;margin-bottom:5px}
+.msg.user{align-self:flex-end;background:linear-gradient(180deg,rgba(255,86,107,.18),rgba(255,39,64,.08));border:1px solid var(--line);border-radius:12px 12px 2px 12px;padding:10px 14px;color:#fff}
+.msg.ai{align-self:flex-start;background:linear-gradient(180deg,rgba(255,39,64,.06),rgba(0,0,0,.25));border:1px solid var(--line);border-left:3px solid var(--red);border-radius:2px 12px 12px 12px;padding:12px 15px;color:#ffd9df;box-shadow:0 0 22px rgba(255,39,64,.08);white-space:pre-wrap}
+.msg.ai b,.msg.ai strong{color:#fff}
+.msg.ai code{font-family:var(--mono);background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:.86em;color:#ff8a9a}
+.msg.ai pre{background:#0a0405;border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;margin:8px 0;white-space:pre}
+.msg.ai pre code{background:none;border:none;padding:0}
+#aiInputRow{flex:0 0 auto;display:flex;gap:8px;align-items:flex-end;padding:8px 16px 16px}
+#aiInput{flex:1;resize:none;max-height:120px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;color:#fff;font-family:var(--sans);font-size:14px;padding:12px 14px;outline:none;line-height:1.4}
+#aiInput:focus{border-color:var(--red);box-shadow:0 0 14px rgba(255,39,64,.3)}
+.mic{flex:0 0 auto;width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:rgba(255,39,64,.08);color:var(--red-soft);font-family:var(--mono);font-size:9px;font-weight:700;cursor:pointer}
+.mic.rec{background:var(--red);color:#fff;animation:micpulse 1s infinite}
+@keyframes micpulse{0%,100%{box-shadow:0 0 0 rgba(255,39,64,.6)}50%{box-shadow:0 0 18px rgba(255,39,64,.85)}}
+#aiSend{flex:0 0 auto;height:46px;border-radius:10px}
+#aiBoot{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(100% 80% at 50% 50%,rgba(139,10,28,.28),#070304 76%)}
+#aiBoot.on{display:flex}
+#aiBoot .abx{width:min(560px,86vw);display:flex;flex-direction:column;align-items:center;gap:14px}
+.abx-emb{width:84px;height:84px;filter:drop-shadow(0 0 22px rgba(255,39,64,.6))}
+.abx-title{font-weight:800;letter-spacing:.2em;font-size:20px}.abx-title b{color:var(--red);text-shadow:var(--glow)}
+#aiBootLog{width:100%;min-height:150px;font-family:var(--mono);font-size:10.5px;line-height:1.75;color:var(--red-soft);white-space:pre-wrap;margin:0}
+.abx-track{width:100%;height:8px;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:rgba(255,255,255,.03)}
+.abx-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red2),var(--red-soft));box-shadow:0 0 12px rgba(255,39,64,.7);transition:width .12s}
+.abx-pct{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--red)}
+.scr-top .grp{display:flex;gap:8px}
+select.scx-ipt{appearance:none;-webkit-appearance:none}
+input[type=range]{accent-color:var(--red);flex:1;min-width:80px}
+textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:1.4}
 
 #hint{position:absolute;right:14px;bottom:12px;z-index:62;font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.35);letter-spacing:.1em}
 
@@ -298,7 +332,7 @@ canvas#fx{position:absolute;inset:0;width:1280px;height:720px;display:block}
 </div><!--/stage-->
 </div><!--/scaler-->
 
-<!-- SC-LINK FLOW: gate -> sc-link apps -> operator gate -> operator panel -->
+<!-- SC-NEXUS: gate -> AI terminal -> settings -->
 <div id="hub">
 
   <!-- ACCESS GATE -->
@@ -309,97 +343,56 @@ canvas#fx{position:absolute;inset:0;width:1280px;height:720px;display:block}
     <input id="codeInput" class="code-ipt" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="----">
     <div class="code-err" id="codeErr"></div>
     <button class="scx-btn big" id="codeSubmit">UNLOCK</button>
-    <button class="op-link" id="toOpGate">// OPERATOR ACCESS</button>
   </div>
 
-  <!-- SC-LINK APPS -->
-  <div class="screen" id="scrLink">
-    <div class="scr-top"><span>SC-LINK // CONNECTED</span><button class="lock" id="linkLock">LOCK</button></div>
-    <div class="tabsrow" id="tabsLink">
-      <div class="tab on" data-ltab="scan">SCAN</div>
-      <div class="tab" data-ltab="tracker">TRACKER</div>
-      <div class="tab" data-ltab="error">ERROR</div>
-      <div class="tab" data-ltab="isp">SC2 ISP</div>
+  <!-- AI TERMINAL -->
+  <div class="screen" id="scrAI">
+    <div class="scr-top"><span>SC-NEXUS // AI CORE</span>
+      <span class="grp"><button class="lock" id="aiVoiceToggle">VOICE: ON</button><button class="lock" id="aiSettings">SETTINGS</button><button class="lock" id="aiLock">LOCK</button></span>
     </div>
+    <div id="aiBoot"><div class="abx">
+      <svg class="abx-emb" viewBox="0 0 100 100" id="aiBootEmb"></svg>
+      <div class="abx-title">SC-NEXUS <b>AI CORE</b></div>
+      <pre id="aiBootLog"></pre>
+      <div class="abx-track"><i id="aiBootBar"></i></div>
+      <div class="abx-pct" id="aiBootPct">0%</div>
+    </div></div>
+    <div id="aiStage"><canvas id="voxCanvas" width="600" height="260"></canvas><div id="aiStatus">ONLINE</div></div>
+    <div id="aiLog"></div>
+    <div id="aiInputRow">
+      <button class="mic" id="aiMic" title="Voice input">MIC</button>
+      <textarea id="aiInput" rows="1" placeholder="Message SC-NEXUS&hellip;"></textarea>
+      <button class="scx-btn" id="aiSend">SEND</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="screen" id="scrSettings">
+    <div class="scr-top"><span>SC-NEXUS // SETTINGS</span><button class="lock" id="setBack">BACK</button></div>
     <div class="panesrow">
-      <div class="pane on" id="ltab-scan">
-        <div class="card"><div class="cut"></div><h3>Device scan</h3><p class="note">Diagnostic of this device &mdash; hardware, browser, network &amp; ISP.</p>
-          <button class="scx-btn" id="scanRun">Run scan</button><div class="res" id="scanOut"></div></div>
-      </div>
-      <div class="pane" id="ltab-tracker">
-        <div class="card"><div class="cut"></div><h3>Tracker link</h3><p class="note">Create a redirect/tracker link. Logs visitor IP, ISP &amp; device, then redirects. Workspace: <span id="trkWs" class="builtin"></span></p>
-          <div class="frow"><input class="scx-ipt" id="trkDest" placeholder="Destination URL (https://&hellip;)"><button class="scx-btn" id="trkCreate">Create</button></div>
-          <div class="res" id="trkResult"></div>
-          <div class="frow" style="margin-top:10px"><button class="scx-btn ghost" id="trkRefresh">Refresh list</button></div>
-          <div class="list" id="trkList"><p class="note">Loading&hellip;</p></div></div>
-      </div>
-      <div class="pane" id="ltab-error">
-        <div class="card"><div class="cut"></div><h3>Error link (trap)</h3><p class="note">Generate a fake 404 trap link. Visitors are logged.</p>
-          <div class="frow"><button class="scx-btn" id="trapCreate">Generate trap link</button><button class="scx-btn ghost" id="trapRefresh">Refresh list</button></div>
-          <div class="res" id="trapResult"></div>
-          <div class="list" id="trapList"><p class="note">Loading&hellip;</p></div></div>
-      </div>
-      <div class="pane" id="ltab-isp">
-        <div class="card"><div class="cut"></div><h3>SC2 ISP</h3><p class="note">ISP process link &mdash; copy &amp; share. Scan registry below.</p>
-          <div class="frow"><input class="scx-ipt" id="ispLink" readonly onclick="this.select()"><button class="scx-btn" id="ispCopy">Copy</button><button class="scx-btn ghost" id="ispRefresh">Refresh logs</button></div>
-          <div class="list" id="ispLogs"><p class="note">No logs loaded.</p></div></div>
-      </div>
-    </div>
-  </div>
+      <div class="card"><div class="cut"></div><h3>AI model</h3><p class="note">Connect a powerful model. Your key is stored only in this browser and is sent only to the provider you pick &mdash; never to anyone else.</p>
+        <div class="frow"><select class="scx-ipt" id="setProvider" style="flex:1">
+          <option value="openai">OpenAI</option>
+          <option value="openrouter">OpenRouter (many models)</option>
+          <option value="anthropic">Anthropic (Claude)</option>
+          <option value="custom">Custom (OpenAI-compatible)</option>
+        </select></div>
+        <div class="frow"><input class="scx-ipt" id="setBase" placeholder="Base URL (custom only, e.g. http://localhost:11434/v1)"></div>
+        <div class="frow"><input class="scx-ipt" id="setModel" placeholder="Model (e.g. gpt-4o / anthropic/claude-sonnet-4 / llama3)"></div>
+        <div class="frow"><input class="scx-ipt" id="setKey" type="password" placeholder="API key"></div>
+        <div class="frow"><textarea class="scx-ipt" id="setSys" rows="3" placeholder="System prompt &mdash; persona &amp; behavior"></textarea></div>
+        <div class="frow"><button class="scx-btn" id="setSave">Save</button><button class="scx-btn ghost" id="setTest">Test connection</button></div>
+        <div class="res" id="setResult"></div></div>
 
-  <!-- OPERATOR GATE -->
-  <div class="screen scrcenter" id="scrOpGate">
-    <svg class="g-emblem" viewBox="0 0 100 100" id="opEmblem"></svg>
-    <div class="scr-title">OPERATOR <b>// ACCESS</b></div>
-    <div class="scr-sub">ENTER OPERATOR CODE</div>
-    <input id="opCodeInput" class="code-ipt" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="----">
-    <div class="code-err" id="opCodeErr"></div>
-    <button class="scx-btn big" id="opCodeSubmit">UNLOCK</button>
-    <button class="op-link" id="backToGate">// BACK</button>
-  </div>
+      <div class="card"><div class="cut"></div><h3>Voice</h3><p class="note">Spoken replies &amp; voice controls.</p>
+        <div class="frow"><select class="scx-ipt" id="setVoice" style="flex:1"></select></div>
+        <div class="frow"><span class="note" style="margin:0">Rate</span><input type="range" id="setRate" min="0.5" max="1.6" step="0.1" value="1"><span class="note" style="margin:0">Pitch</span><input type="range" id="setPitch" min="0.5" max="1.6" step="0.1" value="1"></div>
+        <div class="frow"><button class="scx-btn ghost" id="voiceTest">Test voice</button></div></div>
 
-  <!-- OPERATOR PANEL -->
-  <div class="screen" id="scrOp">
-    <div class="scr-top"><span>OPERATOR // CONTROL</span><button class="lock" id="opLock">LOCK</button></div>
-    <div class="tabsrow" id="tabsOp">
-      <div class="tab on" data-otab="pass">PASSWORDS</div>
-      <div class="tab" data-otab="bans">BANS</div>
-      <div class="tab" data-otab="links">LINKS</div>
-      <div class="tab" data-otab="alerts">ALERTS</div>
-      <div class="tab" data-otab="logs">LOGS</div>
-    </div>
-    <div class="panesrow">
-      <div class="pane on" id="otab-pass">
-        <div class="card"><div class="cut"></div><h3>Access codes</h3><p class="note">Codes that open SC-LINK. <span class="builtin">0653</span> is built-in and always active. Add, disable or delete the rest.</p>
-          <div class="frow"><input class="scx-ipt" id="passNew" placeholder="New access code&hellip;" maxlength="32"><button class="scx-btn" id="passAdd">Add code</button></div>
-          <div class="res" id="passResult"></div>
-          <div class="list" id="passList"><p class="note">Loading&hellip;</p></div></div>
-      </div>
-      <div class="pane" id="otab-bans">
-        <div class="card"><div class="cut"></div><h3>Banned devices</h3><p class="note">Devices blocked from access.</p>
-          <div class="frow"><button class="scx-btn ghost" id="banRefresh">Refresh</button><button class="scx-btn ghost" id="banClear">Clear all</button></div>
-          <div class="list" id="banList"><p class="note">No bans loaded.</p></div></div>
-      </div>
-      <div class="pane" id="otab-links">
-        <div class="card"><div class="cut"></div><h3>Links oversight</h3><p class="note">View tracker &amp; error links for a workspace.</p>
-          <div class="frow"><input class="scx-ipt" id="opWsInput" placeholder="workspace / code" maxlength="40"><button class="scx-btn" id="opWsLoad">Load</button></div>
-          <div class="note" style="margin-top:6px">Tracker links</div><div class="list" id="opTrkList"><p class="note">Enter a workspace.</p></div>
-          <div class="note" style="margin-top:10px">Error links</div><div class="list" id="opTrapList"><p class="note">Enter a workspace.</p></div></div>
-      </div>
-      <div class="pane" id="otab-alerts">
-        <div class="card"><div class="cut"></div><h3>Send alert</h3><p class="note">Send an email alert through the SC alert channel.</p>
-          <div class="frow"><input class="scx-ipt" id="alSubj" placeholder="Subject"></div>
-          <div class="frow"><input class="scx-ipt" id="alBody" placeholder="Message"></div>
-          <button class="scx-btn" id="alSend">Send alert</button><div class="res" id="alResult"></div></div>
-      </div>
-      <div class="pane" id="otab-logs">
-        <div class="card"><div class="cut"></div><h3>Operator log</h3>
-          <div class="frow"><button class="scx-btn ghost" id="oplogRefresh">Refresh</button></div>
-          <div class="list" id="opLog"><p class="note">Not loaded.</p></div></div>
-        <div class="card"><div class="cut"></div><h3>Access log</h3>
-          <div class="frow"><button class="scx-btn ghost" id="axRefresh">Refresh</button></div>
-          <div class="list" id="axLog"><p class="note">Not loaded.</p></div></div>
-      </div>
+      <div class="card" id="codesCard"><div class="cut"></div><h3>Access codes</h3><p class="note"><span class="builtin">0653</span> is built-in and always active. Add, disable or delete the rest. (Operator only.)</p>
+        <div class="frow"><input class="scx-ipt" id="passNew" placeholder="New access code&hellip;" maxlength="32"><button class="scx-btn" id="passAdd">Add</button></div>
+        <div class="res" id="passResult"></div>
+        <div class="list" id="passList"><p class="note">Loading&hellip;</p></div></div>
     </div>
   </div>
 
@@ -631,133 +624,174 @@ function stageTap(e){
 }
 stage.addEventListener('click',stageTap);
 
-/* ================= SC-LINK FLOW (gate / apps / operator) ================= */
+/* ================= SC-NEXUS AI CORE ================= */
 var FB='https://device-scan-8898e-default-rtdb.firebaseio.com/';
-var WK='https://media.sharelink-1.workers.dev';
 var BUILTIN='0653';
-var currentWs='';
+var currentCode='';
 function fj(p){return FB+p+'.json';}
 function gj(p){return fetch(fj(p)).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
 function pj(p,method,body){return fetch(fj(p),{method:method,headers:{'Content-Type':'application/json'},body:body!=null?JSON.stringify(body):undefined});}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function arrOf(d){if(Array.isArray(d))return d.filter(function(x){return x!=null;});if(d&&typeof d==='object')return Object.keys(d).map(function(k){return d[k];});return [];}
-function copyText(btn,txt){try{if(navigator.clipboard)navigator.clipboard.writeText(txt);}catch(e){}var o=btn.textContent;btn.textContent='Copied';setTimeout(function(){btn.textContent=o;},1200);}
-function ispUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'sc2isp.html';}
 var EMB='<polygon points="50,10 88,76 12,76" fill="none" stroke="#ff2740" stroke-width="5"/><polygon points="50,27 76,72 24,72" fill="none" stroke="#ff2740" stroke-width="2.6"/><polygon points="50,40 61,59 39,59" fill="#ff2740"/><g stroke="#ff2740" stroke-width="2.6"><line x1="38" y1="72" x2="38" y2="65"/><line x1="46" y1="72" x2="46" y2="65"/><line x1="54" y1="72" x2="54" y2="65"/><line x1="62" y1="72" x2="62" y2="65"/></g>';
-document.getElementById('gateEmblem').innerHTML=EMB;document.getElementById('opEmblem').innerHTML=EMB;
-
-/* screen + tab control */
+document.getElementById('gateEmblem').innerHTML=EMB;
 function show(id){document.querySelectorAll('#hub .screen').forEach(function(s){s.classList.remove('on');});document.getElementById(id).classList.add('on');}
-function wireTabs(rowId,attr,prefix){document.querySelectorAll('#'+rowId+' .tab').forEach(function(tb){tb.addEventListener('click',function(){
-  var scr=document.getElementById(rowId).parentNode;
-  scr.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on');});
-  scr.querySelectorAll('.pane').forEach(function(x){x.classList.remove('on');});
-  tb.classList.add('on');document.getElementById(prefix+tb.getAttribute(attr)).classList.add('on');tick(700,0.1,0.06,'sine');});});}
-wireTabs('tabsLink','data-ltab','ltab-');
-wireTabs('tabsOp','data-otab','otab-');
 
-/* ---- ACCESS GATE (enter code only) ---- */
+/* ---- ACCESS GATE ---- */
 function validScLink(code){if(code===BUILTIN)return Promise.resolve(true);
   return gj('_scnexus/passwords').then(function(d){return arrOf(d).some(function(e){var c=(e&&e.code!=null)?e.code:e;return String(c)===code&&!(e&&e.disabled===true);});});}
 function doGate(){var v=(document.getElementById('codeInput').value||'').trim(),err=document.getElementById('codeErr');if(!v){err.textContent='ENTER A CODE';return;}
-  err.textContent='CHECKING…';validScLink(v).then(function(ok){if(ok){currentWs=v;err.textContent='';try{powerup();flash();}catch(e){}openLink();}else{err.textContent='ACCESS DENIED';try{tick(150,0.22,0.22,'sawtooth');}catch(e){}}});}
+  err.textContent='CHECKING…';validScLink(v).then(function(ok){if(ok){currentCode=v;err.textContent='';try{powerup();flash();}catch(e){}openAI();}else{err.textContent='ACCESS DENIED';try{tick(150,0.22,0.22,'sawtooth');}catch(e){}}});}
 document.getElementById('codeSubmit').addEventListener('click',doGate);
 document.getElementById('codeInput').addEventListener('keydown',function(e){if(e.key==='Enter')doGate();});
-document.getElementById('toOpGate').addEventListener('click',function(){show('scrOpGate');setTimeout(function(){document.getElementById('opCodeInput').focus();},60);});
-function openLink(){show('scrLink');document.getElementById('trkWs').textContent=currentWs;document.getElementById('ispLink').value=ispUrl();loadTrk();loadTrap();loadIsp();}
-document.getElementById('linkLock').addEventListener('click',function(){document.getElementById('codeInput').value='';show('scrGate');});
+document.getElementById('aiLock').addEventListener('click',function(){document.getElementById('codeInput').value='';if(window.speechSynthesis)speechSynthesis.cancel();show('scrGate');});
 
-/* ---- OPERATOR GATE (0653) ---- */
-function doOpGate(){var v=(document.getElementById('opCodeInput').value||'').trim(),err=document.getElementById('opCodeErr');
-  if(v===BUILTIN){err.textContent='';try{powerup();flash();}catch(e){}openOp();}else{err.textContent='ACCESS DENIED';try{tick(150,0.22,0.22,'sawtooth');}catch(e){}}}
-document.getElementById('opCodeSubmit').addEventListener('click',doOpGate);
-document.getElementById('opCodeInput').addEventListener('keydown',function(e){if(e.key==='Enter')doOpGate();});
-document.getElementById('backToGate').addEventListener('click',function(){document.getElementById('opCodeInput').value='';show('scrGate');});
-function openOp(){show('scrOp');loadPass();loadBans();loadOpLog();loadAx();}
-document.getElementById('opLock').addEventListener('click',function(){document.getElementById('opCodeInput').value='';show('scrGate');});
+/* ---- CONFIG (browser-local only) ---- */
+var CFG={provider:'openai',base:'',model:'',key:'',sys:'',voiceName:'',rate:1,pitch:1,voiceOn:true};
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+(function(){CFG.provider=lsGet('scx_prov','openai');CFG.base=lsGet('scx_base','');CFG.model=lsGet('scx_model','');CFG.key=lsGet('scx_key','');
+  CFG.sys=lsGet('scx_sys',"You are SC-NEXUS, Puro's personal AI assistant. Be direct, sharp and genuinely helpful. Answer fully and get things done without hand-holding.");
+  CFG.rate=parseFloat(lsGet('scx_rate','1'))||1;CFG.pitch=parseFloat(lsGet('scx_pitch','1'))||1;CFG.voiceName=lsGet('scx_voice','');CFG.voiceOn=lsGet('scx_voiceon','1')==='1';})();
 
-/* ---- SCAN ---- */
-document.getElementById('scanRun').addEventListener('click',function(){
-  var o=document.getElementById('scanOut'),n=navigator,s=screen;
-  var info=['DEVICE','  UA: '+n.userAgent,'  Platform: '+(n.platform||'?'),'  Language: '+((n.languages||[n.language]).join(', ')),
-    '  CPU cores: '+(n.hardwareConcurrency||'?'),'  Memory: '+((n.deviceMemory||'?'))+' GB','  Touch: '+(('ontouchstart'in window)?'yes':'no'),
-    '  Screen: '+s.width+'x'+s.height+' @'+(window.devicePixelRatio||1)+'x','  Viewport: '+innerWidth+'x'+innerHeight,
-    '  Timezone: '+(Intl.DateTimeFormat().resolvedOptions().timeZone||'?'),'  Online: '+(n.onLine?'yes':'no')];
-  o.textContent=info.join('\n')+'\n\nNETWORK\n  resolving…';
-  fetch(WK+'/geo').then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}).then(function(g){
-    if(!g){o.textContent=info.join('\n')+'\n\nNETWORK\n  (unavailable)';return;}
-    var net=['NETWORK','  IP: '+(g.ip||'?'),'  ISP: '+(g.org||g.isp||g.asn||'?'),'  City: '+(g.city||'?'),'  Region: '+(g.region||'?'),'  Country: '+(g.country||g.country_name||'?')];
-    o.textContent=info.join('\n')+'\n\n'+net.join('\n');});});
-document.getElementById('ispCopy').addEventListener('click',function(){copyText(this,document.getElementById('ispLink').value);});
-document.getElementById('ispRefresh').addEventListener('click',loadIsp);
-function loadIsp(){var el=document.getElementById('ispLogs');el.innerHTML='<p class="note">Loading…</p>';
-  gj('registry').then(function(d){var rows=[];if(d&&typeof d==='object')Object.keys(d).forEach(function(c){var v=d[c];rows.push({c:c,n:(v&&typeof v==='object')?Object.keys(v).length:0});});
-    el.innerHTML=rows.length?rows.map(function(r){return '<div class="li"><span class="mono">'+esc(r.c)+'</span><span class="mut">'+r.n+' dev</span></div>';}).join(''):'<p class="note">No logs found.</p>';});}
+/* ---- TTS ---- */
+var speaking=false,thinking=false;
+function setStatus(s){var el=document.getElementById('aiStatus');if(el)el.textContent=s;}
+function speak(text){if(!CFG.voiceOn||!window.speechSynthesis||!text)return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);var vs=speechSynthesis.getVoices();if(CFG.voiceName){for(var i=0;i<vs.length;i++){if(vs[i].name===CFG.voiceName){u.voice=vs[i];break;}}}u.rate=CFG.rate;u.pitch=CFG.pitch;u.onstart=function(){speaking=true;setStatus('SPEAKING');};u.onend=function(){speaking=false;setStatus('ONLINE');};speechSynthesis.speak(u);}catch(e){}}
 
-/* ---- TRACKER / ERROR (workspace = your access code) ---- */
-function loadTrk(){var el=document.getElementById('trkList'),w=currentWs;if(!w){el.innerHTML='<p class="note">No workspace.</p>';return;}el.innerHTML='<p class="note">Loading…</p>';
-  gj('_sc6/workspaces/'+w+'/redirectLinks').then(function(d){if(!d||typeof d!=='object'){el.innerHTML='<p class="note">No tracker links.</p>';return;}
-    var html=Object.keys(d).map(function(id){var e=d[id];var param=(e&&e.param)||'r';var url=WK+'/r?'+param+'='+encodeURIComponent(id)+'&ws='+encodeURIComponent(w);
-      return '<div class="li"><span class="mono">'+esc(url)+'</span><button class="scx-btn ghost" data-copy="'+esc(url)+'">Copy</button></div>';}).join('');
-    el.innerHTML=html||'<p class="note">No tracker links.</p>';});}
-document.getElementById('trkRefresh').addEventListener('click',loadTrk);
-document.getElementById('trkCreate').addEventListener('click',function(){var w=currentWs,dest=(document.getElementById('trkDest').value||'').trim(),r=document.getElementById('trkResult');
-  if(!/^https?:\/\//.test(dest)){r.innerHTML='<span class="bad">Enter a valid https:// URL.</span>';return;}r.textContent='Creating…';
-  pj('_sc6/workspaces/'+w+'/redirectLinks','POST',{dest:dest,param:'r',workspace:w,created:Date.now()}).then(function(resp){return resp.json();}).then(function(j){
-    var id=j&&j.name;if(!id){r.innerHTML='<span class="bad">Failed.</span>';return;}var url=WK+'/r?r='+encodeURIComponent(id)+'&ws='+encodeURIComponent(w);
-    r.innerHTML='<span class="ok">Created:</span> '+esc(url);document.getElementById('trkDest').value='';loadTrk();}).catch(function(){r.innerHTML='<span class="bad">Failed.</span>';});});
-function loadTrap(){var el=document.getElementById('trapList'),w=currentWs;if(!w){el.innerHTML='<p class="note">No workspace.</p>';return;}el.innerHTML='<p class="note">Loading…</p>';
-  gj('_sc6/workspaces/'+w+'/trapLinks').then(function(d){if(!d||typeof d!=='object'){el.innerHTML='<p class="note">No trap links.</p>';return;}
-    var html=Object.keys(d).map(function(id){var url=WK+'/r?t='+encodeURIComponent(id)+'&ws='+encodeURIComponent(w);
-      return '<div class="li"><span class="mono">'+esc(url)+'</span><button class="scx-btn ghost" data-copy="'+esc(url)+'">Copy</button></div>';}).join('');
-    el.innerHTML=html||'<p class="note">No trap links.</p>';});}
-document.getElementById('trapRefresh').addEventListener('click',loadTrap);
-document.getElementById('trapCreate').addEventListener('click',function(){var w=currentWs,r=document.getElementById('trapResult');r.textContent='Creating…';
-  pj('_sc6/workspaces/'+w+'/trapLinks','POST',{workspace:w,created:Date.now()}).then(function(resp){return resp.json();}).then(function(j){var id=j&&j.name;if(!id){r.innerHTML='<span class="bad">Failed.</span>';return;}
-    var url=WK+'/r?t='+encodeURIComponent(id)+'&ws='+encodeURIComponent(w);r.innerHTML='<span class="ok">Created:</span> '+esc(url);loadTrap();}).catch(function(){r.innerHTML='<span class="bad">Failed.</span>';});});
+/* ---- chat log + markdown-lite ---- */
+var aiLog=document.getElementById('aiLog');
+var history=[];
+function mdToHtml(t){t=esc(t);
+  t=t.replace(/```([\s\S]*?)```/g,function(m,c){return '<pre><code>'+c.replace(/^\n/,'')+'</code></pre>';});
+  t=t.replace(/`([^`\n]+)`/g,'<code>$1</code>');
+  t=t.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+  return t;}
+function addMsg(role,text){var d=document.createElement('div');d.className='msg '+(role==='user'?'user':'ai');
+  d.innerHTML='<span class="who">'+(role==='user'?'PURO':'SC-NEXUS')+'</span>'+(role==='user'?esc(text):mdToHtml(text));
+  aiLog.appendChild(d);aiLog.scrollTop=aiLog.scrollHeight;return d;}
 
-/* ---- OPERATOR: access codes ---- */
+function runAiBoot(done){
+  var ov=document.getElementById('aiBoot'),logEl=document.getElementById('aiBootLog'),bar=document.getElementById('aiBootBar'),pctEl=document.getElementById('aiBootPct');
+  document.getElementById('aiBootEmb').innerHTML=EMB;ov.classList.add('on');logEl.textContent='';bar.style.width='0%';pctEl.textContent='0%';
+  var lines=['> INITIALIZING SC-NEXUS AI CORE...','> LOADING NEURAL SUBSTRATE............. OK','> SYNAPTIC ROUTING.................... OK','> DISTRIBUTED EXECUTION LAYER......... OK','> MOUNTING MODEL INTERFACE............ OK','> SECURE CHANNEL / LOCAL VAULT........ OK','> VOICE SYNTH ENGINE.................. OK','> ESTABLISHING LINK...','> SC-NEXUS ONLINE'];
+  var i=0,shown=[];try{boom(0.5);}catch(e){}
+  var iv=setInterval(function(){
+    if(i<lines.length){shown.push(lines[i]);i++;logEl.textContent=shown.join('\n');try{tick(1100+Math.random()*500,0.05,0.02);}catch(e){}}
+    var pct=Math.min(100,Math.round((i/lines.length)*100));bar.style.width=pct+'%';pctEl.textContent=pct+'%';
+    if(i>=lines.length){clearInterval(iv);setTimeout(function(){try{powerup();flash();}catch(e){}ov.classList.remove('on');done&&done();},420);}
+  },230);}
+function openAI(){show('scrAI');document.getElementById('aiVoiceToggle').textContent='VOICE: '+(CFG.voiceOn?'ON':'OFF');
+  runAiBoot(function(){
+    if(!aiLog.children.length){addMsg('ai',CFG.key?'SC-NEXUS online. What do you need?':'SC-NEXUS online. Open SETTINGS and connect a model to begin.');}
+    setTimeout(function(){var ip=document.getElementById('aiInput');if(ip)ip.focus();},60);
+  });}
+
+/* ---- SETTINGS ---- */
+function openSettings(){show('scrSettings');
+  document.getElementById('setProvider').value=CFG.provider;document.getElementById('setBase').value=CFG.base;document.getElementById('setModel').value=CFG.model;document.getElementById('setKey').value=CFG.key;document.getElementById('setSys').value=CFG.sys;
+  document.getElementById('setRate').value=CFG.rate;document.getElementById('setPitch').value=CFG.pitch;populateVoices();
+  document.getElementById('codesCard').style.display=(currentCode===BUILTIN)?'':'none';if(currentCode===BUILTIN)loadPass();}
+document.getElementById('aiSettings').addEventListener('click',openSettings);
+document.getElementById('setBack').addEventListener('click',function(){show('scrAI');});
+document.getElementById('setSave').addEventListener('click',function(){
+  CFG.provider=document.getElementById('setProvider').value;CFG.base=document.getElementById('setBase').value.trim();CFG.model=document.getElementById('setModel').value.trim();CFG.key=document.getElementById('setKey').value.trim();CFG.sys=document.getElementById('setSys').value;
+  lsSet('scx_prov',CFG.provider);lsSet('scx_base',CFG.base);lsSet('scx_model',CFG.model);lsSet('scx_key',CFG.key);lsSet('scx_sys',CFG.sys);
+  document.getElementById('setResult').innerHTML='<span class="ok">Saved.</span>';});
+document.getElementById('setTest').addEventListener('click',function(){var r=document.getElementById('setResult');document.getElementById('setSave').click();r.textContent='Testing…';
+  aiComplete([{role:'user',content:'Reply with exactly: OK'}],null,function(full,errm){r.innerHTML=errm?'<span class="bad">'+esc(errm)+'</span>':'<span class="ok">Connected \u2014 model replied.</span>';});});
+
+/* voices */
+function populateVoices(){var sel=document.getElementById('setVoice');var vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];sel.innerHTML=vs.length?vs.map(function(v){return '<option value="'+esc(v.name)+'">'+esc(v.name)+' ('+esc(v.lang)+')</option>';}).join(''):'<option value="">(no voices available)</option>';if(CFG.voiceName)sel.value=CFG.voiceName;}
+if(window.speechSynthesis){try{speechSynthesis.onvoiceschanged=populateVoices;}catch(e){}}
+document.getElementById('setVoice').addEventListener('change',function(){CFG.voiceName=this.value;lsSet('scx_voice',CFG.voiceName);});
+document.getElementById('setRate').addEventListener('input',function(){CFG.rate=parseFloat(this.value);lsSet('scx_rate',this.value);});
+document.getElementById('setPitch').addEventListener('input',function(){CFG.pitch=parseFloat(this.value);lsSet('scx_pitch',this.value);});
+document.getElementById('voiceTest').addEventListener('click',function(){speak('SC-NEXUS voice online.');});
+document.getElementById('aiVoiceToggle').addEventListener('click',function(){CFG.voiceOn=!CFG.voiceOn;lsSet('scx_voiceon',CFG.voiceOn?'1':'0');this.textContent='VOICE: '+(CFG.voiceOn?'ON':'OFF');if(!CFG.voiceOn&&window.speechSynthesis)speechSynthesis.cancel();});
+
+/* ---- API client (OpenAI-compatible + Anthropic, streaming) ---- */
+function providerCfg(){var p=CFG.provider,base=CFG.base,model=CFG.model;
+  if(p==='openai')base=base||'https://api.openai.com/v1';
+  else if(p==='openrouter')base=base||'https://openrouter.ai/api/v1';
+  else if(p==='anthropic')base=base||'https://api.anthropic.com';
+  return {p:p,base:(base||'').replace(/\/$/,''),model:model};}
+function streamSSE(resp,onData,onEnd){var reader=resp.body.getReader(),dec=new TextDecoder(),buf='';
+  function pump(){return reader.read().then(function(res){if(res.done){onEnd();return;}buf+=dec.decode(res.value,{stream:true});var lines=buf.split('\n');buf=lines.pop();
+    lines.forEach(function(ln){ln=ln.trim();if(ln.indexOf('data:')===0){var data=ln.slice(5).trim();if(data&&data!=='[DONE]')onData(data);}});return pump();});}
+  return pump();}
+function aiComplete(msgs,onDelta,onDone){var pc=providerCfg();
+  if(!CFG.key){onDone&&onDone('','No API key \u2014 open SETTINGS.');return;}
+  if(!pc.model){onDone&&onDone('','No model set \u2014 open SETTINGS.');return;}
+  if(pc.p==='anthropic'){
+    var sys='',m=[];msgs.forEach(function(x){if(x.role==='system')sys+=x.content+'\n';else m.push({role:x.role,content:x.content});});
+    var full='';
+    fetch(pc.base+'/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':CFG.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:pc.model,max_tokens:2048,system:sys||undefined,messages:m,stream:true})}).then(function(resp){
+      if(!resp.ok)return resp.text().then(function(t){onDone&&onDone('','HTTP '+resp.status+': '+t.slice(0,180));});
+      return streamSSE(resp,function(j){try{var o=JSON.parse(j);if(o.type==='content_block_delta'&&o.delta&&o.delta.text){full+=o.delta.text;onDelta&&onDelta(o.delta.text,full);}}catch(e){}},function(){onDone&&onDone(full,null);});
+    }).catch(function(e){onDone&&onDone('','Network error: '+((e&&e.message)||e));});
+    return;}
+  var headers={'Content-Type':'application/json','Authorization':'Bearer '+CFG.key};
+  if(pc.p==='openrouter'){headers['HTTP-Referer']=location.origin;headers['X-Title']='SC-NEXUS';}
+  var full2='';
+  fetch(pc.base+'/chat/completions',{method:'POST',headers:headers,body:JSON.stringify({model:pc.model,messages:msgs,stream:true})}).then(function(resp){
+    if(!resp.ok)return resp.text().then(function(t){onDone&&onDone('','HTTP '+resp.status+': '+t.slice(0,180));});
+    return streamSSE(resp,function(j){try{var o=JSON.parse(j);var d=o.choices&&o.choices[0]&&o.choices[0].delta&&o.choices[0].delta.content;if(d){full2+=d;onDelta&&onDelta(d,full2);}}catch(e){}},function(){onDone&&onDone(full2,null);});
+  }).catch(function(e){onDone&&onDone('','Network error: '+((e&&e.message)||e));});}
+
+/* ---- send ---- */
+var busy=false;
+function sendMsg(){if(busy)return;var inp=document.getElementById('aiInput');var text=(inp.value||'').trim();if(!text)return;
+  inp.value='';inp.style.height='auto';addMsg('user',text);history.push({role:'user',content:text});
+  var msgs=[];if(CFG.sys)msgs.push({role:'system',content:CFG.sys});msgs=msgs.concat(history.slice(-20));
+  busy=true;thinking=true;setStatus('THINKING');var bubble=addMsg('ai',''),acc='';
+  aiComplete(msgs,function(delta,fullSoFar){acc=fullSoFar;bubble.innerHTML='<span class="who">SC-NEXUS</span>'+mdToHtml(acc);aiLog.scrollTop=aiLog.scrollHeight;},
+    function(full,errm){busy=false;thinking=false;setStatus('ONLINE');
+      if(errm){bubble.innerHTML='<span class="who">SC-NEXUS</span><span class="bad">'+esc(errm)+'</span>';return;}
+      acc=full||acc;bubble.innerHTML='<span class="who">SC-NEXUS</span>'+mdToHtml(acc);history.push({role:'assistant',content:acc});aiLog.scrollTop=aiLog.scrollHeight;
+      speak(acc.replace(/```[\s\S]*?```/g,' code block ').replace(/[*#`>_~]/g,''));});}
+document.getElementById('aiSend').addEventListener('click',sendMsg);
+var aiInputEl=document.getElementById('aiInput');
+aiInputEl.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}});
+aiInputEl.addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(120,this.scrollHeight)+'px';});
+
+/* ---- mic ---- */
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,recing=false,micBtn=document.getElementById('aiMic');
+if(!SR){micBtn.style.display='none';}
+else{micBtn.addEventListener('click',function(){if(recing){rec&&rec.stop();return;}rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=false;
+  rec.onstart=function(){recing=true;micBtn.classList.add('rec');setStatus('LISTENING');};
+  rec.onend=function(){recing=false;micBtn.classList.remove('rec');if(document.getElementById('aiStatus').textContent==='LISTENING')setStatus('ONLINE');};
+  rec.onerror=function(){recing=false;micBtn.classList.remove('rec');setStatus('ONLINE');};
+  rec.onresult=function(ev){var t='';for(var i=0;i<ev.results.length;i++)t+=ev.results[i][0].transcript;aiInputEl.value=t;if(ev.results[ev.results.length-1].isFinal)setTimeout(sendMsg,150);};
+  try{rec.start();}catch(e){}});}
+
+/* ---- vox speaking animation ---- */
+(function(){var cvx=document.getElementById('voxCanvas'),vx=cvx.getContext('2d'),ph=0;
+  function loop(){requestAnimationFrame(loop);var sc=document.getElementById('scrAI');if(!sc||!sc.classList.contains('on'))return;
+    var w=cvx.width,h=cvx.height;vx.clearRect(0,0,w,h);ph+=0.08;var amp=speaking?1:(thinking?0.42:0.14);
+    vx.save();vx.translate(w/2,h/2);vx.strokeStyle='rgba(255,39,64,'+(0.5+0.4*amp)+')';vx.fillStyle='rgba(255,39,64,'+(0.25+0.5*amp)+')';vx.lineWidth=3;vx.shadowColor='#ff2740';vx.shadowBlur=18*amp+6;
+    var r=26+8*Math.sin(ph*2)*amp;vx.beginPath();vx.moveTo(0,-r);vx.lineTo(r*0.866,r*0.5);vx.lineTo(-r*0.866,r*0.5);vx.closePath();vx.stroke();if(amp>0.3)vx.fill();vx.restore();
+    var bars=46,bw=(w/bars)*0.55;
+    for(var i=0;i<bars;i++){var cx=(i+0.5)*(w/bars),env=Math.sin((i/bars)*Math.PI),bh=6+amp*env*(h*0.4)*(0.45+0.55*Math.abs(Math.sin(ph*2+i*0.5)));
+      var g=vx.createLinearGradient(0,h/2-bh,0,h/2+bh);g.addColorStop(0,'rgba(255,86,107,.9)');g.addColorStop(0.5,'rgba(255,39,64,.45)');g.addColorStop(1,'rgba(255,86,107,.9)');vx.fillStyle=g;
+      vx.fillRect(cx-bw/2,h/2-bh,bw,bh*2);}}
+  loop();})();
+
+/* ---- ACCESS CODES (operator = entered with 0653) ---- */
 function withPass(fn){gj('_scnexus/passwords').then(function(d){fn(arrOf(d));});}
 function loadPass(){var el=document.getElementById('passList');gj('_scnexus/passwords').then(function(d){var a=arrOf(d);
-  var builtin='<div class="li"><span class="mono builtin">'+BUILTIN+'</span><span class="tag2">BUILT-IN</span><span class="mut">operator + always active</span></div>';
+  var bi='<div class="li"><span class="mono builtin">'+BUILTIN+'</span><span class="tag2">BUILT-IN</span><span class="mut">always active</span></div>';
   var rows=a.map(function(e,i){var off=e&&e.disabled===true;var code=(e&&e.code!=null)?e.code:e;var col=off?'#ff6b6b':'#4eff8a';
     return '<div class="li"><span class="mono" style="color:'+col+'">'+esc(code)+'</span><span class="mut">'+(off?'Disabled':'Active')+'</span><button class="scx-btn ghost" data-ptog="'+i+'">'+(off?'Enable':'Disable')+'</button><button class="scx-btn ghost" data-prm="'+i+'">Delete</button></div>';}).join('');
-  el.innerHTML=builtin+(rows||'<p class="note" style="margin-top:8px">No extra codes yet.</p>');});}
+  el.innerHTML=bi+(rows||'<p class="note" style="margin-top:8px">No extra codes yet.</p>');});}
 document.getElementById('passAdd').addEventListener('click',function(){var inp=document.getElementById('passNew'),v=(inp.value||'').trim(),r=document.getElementById('passResult');if(!v)return;
   if(v===BUILTIN){r.innerHTML='<span class="bad">0653 is the built-in code.</span>';return;}
   withPass(function(a){if(a.some(function(e){return String((e&&e.code!=null)?e.code:e)===v;})){r.innerHTML='<span class="bad">That code already exists.</span>';return;}a.push({code:v,disabled:false});pj('_scnexus/passwords','PUT',a).then(function(){inp.value='';r.innerHTML='<span class="ok">Code added.</span>';loadPass();});});});
-function loadBans(){var el=document.getElementById('banList');gj('_sc6/devBans').then(function(d){var a=arrOf(d);if(!a.length){el.innerHTML='<p class="note">No bans.</p>';return;}
-  el.innerHTML=a.map(function(e,i){var tag=(e&&e.tag!=null)?e.tag:e;return '<div class="li"><span class="mono">'+esc(typeof tag==='object'?JSON.stringify(tag):tag)+'</span><button class="scx-btn ghost" data-unban="'+i+'">Unban</button></div>';}).join('');});}
-document.getElementById('banRefresh').addEventListener('click',loadBans);
-document.getElementById('banClear').addEventListener('click',function(){pj('_sc6/devBans','DELETE').then(loadBans);});
-
-/* ---- OPERATOR: links oversight ---- */
-function renderLinks(d,w,param){if(!d||typeof d!=='object')return '';return Object.keys(d).map(function(id){var e=d[id];var p=(param==='r'&&e&&e.param)||param;var url=WK+'/r?'+p+'='+encodeURIComponent(id)+'&ws='+encodeURIComponent(w);return '<div class="li"><span class="mono">'+esc(url)+'</span><button class="scx-btn ghost" data-copy="'+esc(url)+'">Copy</button></div>';}).join('');}
-document.getElementById('opWsLoad').addEventListener('click',function(){var w=(document.getElementById('opWsInput').value||'').trim(),t=document.getElementById('opTrkList'),e=document.getElementById('opTrapList');
-  if(!w){t.innerHTML=e.innerHTML='<p class="note">Enter a workspace.</p>';return;}t.innerHTML=e.innerHTML='<p class="note">Loading…</p>';
-  gj('_sc6/workspaces/'+w+'/redirectLinks').then(function(d){t.innerHTML=renderLinks(d,w,'r')||'<p class="note">None.</p>';});
-  gj('_sc6/workspaces/'+w+'/trapLinks').then(function(d){e.innerHTML=renderLinks(d,w,'t')||'<p class="note">None.</p>';});});
-
-/* ---- OPERATOR: alerts + logs ---- */
-document.getElementById('alSend').addEventListener('click',function(){var r=document.getElementById('alResult');var subj=(document.getElementById('alSubj').value||'SC NEXUS alert').trim(),body=(document.getElementById('alBody').value||'').trim();
-  if(!window.emailjs){r.innerHTML='<span class="bad">EmailJS not loaded.</span>';return;}r.textContent='Sending…';
-  try{emailjs.send('service_f7xdfho','template_me3wdpj',{subject:subj,message:body,from:'SC-NEXUS'},{publicKey:'mUmPqMu2UV2nOSa4T'}).then(function(){r.innerHTML='<span class="ok">Alert sent.</span>';},function(e){r.innerHTML='<span class="bad">Failed: '+esc((e&&e.text)||e)+'</span>';});}catch(e){r.innerHTML='<span class="bad">Failed.</span>';}});
-function loadOpLog(){var el=document.getElementById('opLog');gj('_sc6/operatorLog').then(function(d){var a=arrOf(d).slice(-60).reverse();if(!a.length){el.innerHTML='<p class="note">Empty.</p>';return;}
-  el.innerHTML=a.map(function(e){var t=(e&&(e.time||e.t))||'',m=(e&&(e.action||e.msg||e.detail||e.event))||(typeof e==='string'?e:JSON.stringify(e));return '<div class="li"><span class="mono">'+esc(m)+'</span><span class="mut">'+esc(String(t).slice(0,19).replace('T',' '))+'</span></div>';}).join('');});}
-document.getElementById('oplogRefresh').addEventListener('click',loadOpLog);
-function loadAx(){var el=document.getElementById('axLog');gj('_sc6/failedLogins').then(function(d){var a=arrOf(d).slice(-60).reverse();if(!a.length){el.innerHTML='<p class="note">Empty.</p>';return;}
-  el.innerHTML=a.map(function(e){var t=(e&&(e.time||e.t))||'';return '<div class="li"><span class="mono">'+esc((e&&(e.code||e.tag||e.ip))||JSON.stringify(e))+'</span><span class="mut">'+esc(String(t).slice(0,19).replace('T',' '))+'</span></div>';}).join('');});}
-document.getElementById('axRefresh').addEventListener('click',loadAx);
-
-/* delegated copy + row actions */
 document.getElementById('hub').addEventListener('click',function(ev){var t=ev.target;if(!t||!t.getAttribute)return;var a;
-  if((a=t.getAttribute('data-copy'))!=null){copyText(t,a);}
-  else if((a=t.getAttribute('data-ptog'))!=null){var i=+a;withPass(function(arr){if(arr[i]!=null){if(typeof arr[i]!=='object')arr[i]={code:arr[i]};arr[i].disabled=!(arr[i].disabled===true);pj('_scnexus/passwords','PUT',arr).then(loadPass);}});}
-  else if((a=t.getAttribute('data-prm'))!=null){var j=+a;withPass(function(arr){arr.splice(j,1);pj('_scnexus/passwords','PUT',arr).then(loadPass);});}
-  else if((a=t.getAttribute('data-unban'))!=null){var k=+a;gj('_sc6/devBans').then(function(d){var arr=arrOf(d);arr.splice(k,1);pj('_sc6/devBans','PUT',arr).then(loadBans);});}
-});
+  if((a=t.getAttribute('data-ptog'))!=null){var i=+a;withPass(function(arr){if(arr[i]!=null){if(typeof arr[i]!=='object')arr[i]={code:arr[i]};arr[i].disabled=!(arr[i].disabled===true);pj('_scnexus/passwords','PUT',arr).then(loadPass);}});}
+  else if((a=t.getAttribute('data-prm'))!=null){var j=+a;withPass(function(arr){arr.splice(j,1);pj('_scnexus/passwords','PUT',arr).then(loadPass);});}});
 
-/* ACCESS SC-LINK button focuses the code gate */
+/* ACCESS SC-LINK button -> code gate */
 document.getElementById('nlbtn').addEventListener('click',function(){setTimeout(function(){show('scrGate');var ci=document.getElementById('codeInput');if(ci)ci.focus();},320);});
 
 /* deep-link + QA */
