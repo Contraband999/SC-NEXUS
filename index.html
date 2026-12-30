@@ -248,6 +248,31 @@ canvas#fx{position:absolute;inset:0;width:1280px;height:720px;display:block}
 .ctl{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--red-soft);background:rgba(255,39,64,.06);border:1px solid var(--line);border-radius:5px;padding:6px 11px;cursor:pointer}
 .ctl:hover{color:#fff;border-color:var(--red)}
 .pz{font-size:9px;padding:6px 10px}
+/* ───── aesthetic pass v2.4 ───── */
+#scrAI{position:relative;overflow:hidden}
+#scrAI::before{content:"";position:absolute;inset:-22% -12%;z-index:0;pointer-events:none;
+  background:radial-gradient(42% 38% at 26% 20%,rgba(255,39,64,.10),transparent 60%),radial-gradient(48% 42% at 80% 74%,rgba(139,10,28,.17),transparent 62%);
+  animation:aurora 24s ease-in-out infinite alternate;will-change:transform}
+@keyframes aurora{0%{transform:translate3d(-3%,-2%,0) scale(1)}50%{transform:translate3d(3%,2%,0) scale(1.08)}100%{transform:translate3d(-2%,3%,0) scale(1.05)}}
+#scrAI .scr-top,#scrAI #aiStage,#scrAI #aiLog,#scrAI #aiCtrls,#scrAI #aiInputRow{position:relative;z-index:1}
+#scrAI ::selection{background:rgba(255,39,64,.35);color:#fff}
+#voxCanvas{filter:drop-shadow(0 0 18px rgba(255,39,64,.12))}
+#aiLog{scrollbar-width:thin;scrollbar-color:rgba(255,39,64,.5) transparent}
+#aiLog::-webkit-scrollbar{width:7px}
+#aiLog::-webkit-scrollbar-track{background:transparent}
+#aiLog::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--red2),rgba(255,39,64,.35));border-radius:4px}
+#aiLog::-webkit-scrollbar-thumb:hover{background:var(--red)}
+.msg{animation:msgin .34s cubic-bezier(.22,1,.36,1) both}
+@keyframes msgin{0%{opacity:0;transform:translateY(9px)}100%{opacity:1;transform:translateY(0)}}
+.msg.ai{transition:box-shadow .25s ease,border-color .25s ease}
+.msg.ai:hover{box-shadow:0 0 30px rgba(255,39,64,.17)}
+.ctl,.mic,.cc-copy,#aiSend{transition:color .18s,border-color .18s,background .18s,box-shadow .18s,transform .12s}
+.mic:hover{border-color:var(--red);color:#fff}
+.ctl:active,.cc-copy:active{transform:scale(.95)}
+#aiSend{position:relative;overflow:hidden}
+#aiSend::after{content:"";position:absolute;top:0;left:-65%;width:42%;height:100%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);transform:skewX(-20deg);animation:sheen 5s ease-in-out infinite}
+#aiSend.stop::after{display:none}
+@keyframes sheen{0%,62%{left:-65%}82%{left:125%}100%{left:125%}}
 #aiBoot{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(100% 80% at 50% 50%,rgba(139,10,28,.28),#070304 76%)}
 #aiBoot.on{display:flex}
 #aiBoot .abx{width:min(560px,86vw);display:flex;flex-direction:column;align-items:center;gap:14px}
@@ -315,8 +340,8 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
 
     <!-- HUD scene -->
     <div id="hudScene" class="layer">
-      <div id="topbar"><span>ONYX_ONI CONTROLLER VER. 2.3</span><span>BUILD ON1 - 7724.042</span></div>
-      <div id="ver">VER. 2.3</div>
+      <div id="topbar"><span>ONYX_ONI CONTROLLER VER. 2.4</span><span>BUILD ON1 - 7724.042</span></div>
+      <div id="ver">VER. 2.4</div>
       <div class="panel" id="pBios"><div class="ph" id="biosPh">+ SYS INITIALISING + SYS INITIALISING + SYS INITIALISING +</div><div class="pb" id="biosBody"></div></div>
       <div id="biosFoot">ONI CORE BOOT SEQUENCE<br>SYS INITIALISATION</div>
       <div class="panel" id="pRes"><div class="ph">SYSTEM RESOURCES<span class="x">+</span></div><div class="pb" id="resBody"></div></div>
@@ -366,7 +391,7 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
     <input id="codeInput" class="code-ipt" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="----">
     <div class="code-err" id="codeErr"></div>
     <button class="scx-btn big" id="codeSubmit">UNLOCK</button>
-    <div style="margin-top:24px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.35)">BUILD v2.3</div>
+    <div style="margin-top:24px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.35)">BUILD v2.4</div>
   </div>
 
   <!-- AI TERMINAL -->
