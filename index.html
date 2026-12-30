@@ -256,6 +256,20 @@ canvas#fx{position:absolute;inset:0;width:1280px;height:720px;display:block}
 select.scx-ipt{appearance:none;-webkit-appearance:none}
 input[type=range]{accent-color:var(--red);flex:1;min-width:80px}
 textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:1.4}
+.tw-caret{display:inline-block;width:8px;height:1em;background:var(--red);vertical-align:-2px;margin-left:2px;animation:twb .8s steps(2) infinite;box-shadow:0 0 6px var(--red)}
+@keyframes twb{50%{opacity:0}}
+.think{font-family:var(--mono);color:var(--red-soft);font-size:12px;letter-spacing:.12em}
+.think .dots::after{content:"";animation:thd 1.2s steps(1) infinite}
+@keyframes thd{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.msg .ts{opacity:.5;font-weight:400;margin-left:8px;letter-spacing:.1em}
+.cc-copy{display:inline-block;margin-top:6px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--red-soft);background:rgba(255,39,64,.08);border:1px solid var(--line);border-radius:4px;padding:4px 9px;cursor:pointer}
+.cc-copy:hover{color:#fff;border-color:var(--red)}
+.led{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4eff8a;box-shadow:0 0 8px #4eff8a;margin-right:8px;vertical-align:middle;animation:ledb 1.6s ease-in-out infinite}
+@keyframes ledb{0%,100%{opacity:1}50%{opacity:.35}}
+#glitchOv{position:absolute;inset:0;z-index:64;pointer-events:none;opacity:0;mix-blend-mode:screen;
+  background:linear-gradient(90deg,rgba(255,0,60,.55),transparent 42%),linear-gradient(270deg,rgba(0,210,255,.42),transparent 42%)}
+.glitching{animation:gli .34s steps(2) 1}
+@keyframes gli{0%{transform:translate(0,0)}18%{transform:translate(-5px,2px);clip-path:inset(8% 0 52% 0)}36%{transform:translate(6px,-3px);clip-path:inset(62% 0 8% 0)}54%{transform:translate(-3px,2px);clip-path:inset(30% 0 30% 0)}72%{transform:translate(3px,-1px);clip-path:inset(0 0 0 0)}100%{transform:translate(0,0)}}
 
 #hint{position:absolute;right:14px;bottom:12px;z-index:62;font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.35);letter-spacing:.1em}
 
@@ -296,8 +310,8 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
 
     <!-- HUD scene -->
     <div id="hudScene" class="layer">
-      <div id="topbar"><span>ONYX_ONI CONTROLLER VER. 2.0</span><span>BUILD ON1 - 7724.042</span></div>
-      <div id="ver">VER. 2.0</div>
+      <div id="topbar"><span>ONYX_ONI CONTROLLER VER. 2.1</span><span>BUILD ON1 - 7724.042</span></div>
+      <div id="ver">VER. 2.1</div>
       <div class="panel" id="pBios"><div class="ph" id="biosPh">+ SYS INITIALISING + SYS INITIALISING + SYS INITIALISING +</div><div class="pb" id="biosBody"></div></div>
       <div id="biosFoot">ONI CORE BOOT SEQUENCE<br>SYS INITIALISATION</div>
       <div class="panel" id="pRes"><div class="ph">SYSTEM RESOURCES<span class="x">+</span></div><div class="pb" id="resBody"></div></div>
@@ -331,6 +345,7 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
   </div>
 
   <div id="flash"></div>
+  <div id="glitchOv"></div>
   <div id="hint">MADE BY PURO &lt;3 &nbsp;//&nbsp; SC-NEXUS</div>
 </div><!--/stage-->
 </div><!--/scaler-->
@@ -346,12 +361,12 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
     <input id="codeInput" class="code-ipt" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="----">
     <div class="code-err" id="codeErr"></div>
     <button class="scx-btn big" id="codeSubmit">UNLOCK</button>
-    <div style="margin-top:24px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.35)">BUILD v2.0</div>
+    <div style="margin-top:24px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.35)">BUILD v2.1</div>
   </div>
 
   <!-- AI TERMINAL -->
   <div class="screen" id="scrAI">
-    <div class="scr-top"><span>SC-NEXUS // AI CORE</span>
+    <div class="scr-top"><span><span class="led"></span>SC-NEXUS // AI CORE</span>
       <span class="grp"><button class="lock" id="aiWeb">WEB: OFF</button><button class="lock" id="aiVoiceToggle">VOICE: ON</button><button class="lock" id="aiSettings">SETTINGS</button><button class="lock" id="aiLock">LOCK</button></span>
     </div>
     <div id="aiBoot"><div class="abx">
@@ -536,6 +551,9 @@ function progTick(local){const segs=document.querySelectorAll('#track .seg');con
 let shakeAmp=0;function kick(a){shakeAmp=Math.max(shakeAmp,a||6);}
 const flashEl=document.getElementById('flash');
 function flash(){if(!flashEl)return;flashEl.style.transition='none';flashEl.style.opacity='0.9';requestAnimationFrame(function(){flashEl.style.transition='opacity .5s ease';flashEl.style.opacity='0';});}
+const glitchEl=document.getElementById('glitchOv');
+function glitch(){if(glitchEl){glitchEl.style.transition='none';glitchEl.style.opacity='0.7';requestAnimationFrame(function(){glitchEl.style.transition='opacity .3s';glitchEl.style.opacity='0';});}
+  stage.classList.remove('glitching');void stage.offsetWidth;stage.classList.add('glitching');setTimeout(function(){stage.classList.remove('glitching');},360);}
 let parts=[];
 function updateParts(){
   if(parts.length<70&&Math.random()<0.65)parts.push({x:Math.random()*W,y:H+8,vx:(Math.random()-0.5)*0.3,vy:-(0.4+Math.random()*1.2),r:0.6+Math.random()*1.7,life:0,max:200+Math.random()*180});
@@ -574,7 +592,7 @@ function frame(ts){
   }
   if(t>=T.matrix[0]&&t<T.slots[0]+200){const p=Math.min(1,(t-T.matrix[0])/(T.matrix[1]-T.matrix[0]));const fade=t>T.slots[0]?1-(t-T.slots[0])/200:1;
     ctx.globalAlpha=Math.max(0,fade);drawDotMatrix(Math.min(1,p*1.3),Math.max(0,(p-0.3)/0.7));ctx.globalAlpha=1;
-    once('mx',()=>{boom(0.95);flash();kick(9);whoosh(0.8,true,0.6);});}
+    once('mx',()=>{boom(0.95);flash();glitch();kick(9);whoosh(0.8,true,0.6);});}
   layers.slot.classList.toggle('on',t>=T.slots[0]&&t<T.prog[0]);
   if(t>=T.slots[0])once('slots',()=>{whoosh(0.5,false,0.35);tick(500,0.2,0.1,'sine');kick(3);});
   if(t>=T.shard[0]&&t<T.prog[0]+100){const p=Math.min(1,(t-T.shard[0])/(T.shard[1]-T.shard[0]));const drop=p<0.75?(p/0.75):1;const ease=1-Math.pow(1-drop,3);const cy=-80+(330-(-80))*ease;
@@ -582,13 +600,13 @@ function frame(ts){
   const inProg=t>=T.prog[0]&&t<T.hud[0];layers.prog.classList.toggle('on',inProg);if(inProg){progTick(t-T.prog[0]);once('prog',()=>chatter(18,1.0));}
   if(t>T.hud[0]-1150&&t<T.hud[0])once('riserHud',()=>riser(1.15,0.6));
   const inHud=t>=T.hud[0]&&t<T.collapse[0]+200;layers.hud.classList.toggle('on',inHud);
-  if(inHud){hudTick(t-T.hud[0]);once('hud',()=>{boom(1.1);flash();kick(11);whoosh(0.6,true,0.5);startChatterLoop();});
+  if(inHud){hudTick(t-T.hud[0]);once('hud',()=>{boom(1.1);flash();glitch();kick(11);whoosh(0.6,true,0.5);startChatterLoop();});
     const pulse=0.5+0.5*Math.sin(t*0.004);drawEmblem(640,360,118,'rgba(255,39,64,'+(0.5+0.4*pulse)+')',10*pulse);
     (function(cx,cy,rr){ctx.save();ctx.translate(cx,cy);ctx.rotate(t*0.0008);ctx.strokeStyle='rgba(255,39,64,'+(0.28+0.3*pulse)+')';ctx.lineWidth=1.5;
       for(var tk=0;tk<60;tk++){var a=tk/60*6.2832,lng=(tk%5===0),r0=rr-(lng?13:6);ctx.beginPath();ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);ctx.stroke();}
       ctx.rotate(-t*0.0016);for(var o=0;o<4;o++){var oa=o*1.5708;ctx.fillStyle='rgba(255,120,140,.8)';ctx.beginPath();ctx.arc(Math.cos(oa)*rr,Math.sin(oa)*rr,2.6,0,7);ctx.fill();}ctx.restore();})(640,360,168);
     drawScan(((t-T.hud[0])%2400)/2400*H,0.10);}
-  if(t>=T.collapse[0])once('collapse',()=>{stopChatterLoop();boom(1.0);flash();kick(9);whoosh(0.8,false,0.6);});
+  if(t>=T.collapse[0])once('collapse',()=>{stopChatterLoop();boom(1.0);flash();glitch();kick(9);whoosh(0.8,false,0.6);});
   layers.fin.classList.toggle('on',t>=T.collapse[0]);
   if(t>=T.collapse[1]&&t<T.button[0])once('framehum',()=>whoosh(0.5,true,0.3));
   if(t>=T.button[0])once('btn',()=>{document.getElementById('nlbtn').classList.add('show');btnReady=true;powerup();kick(4);});
@@ -680,20 +698,26 @@ function mdToHtml(t){t=esc(t);
   t=t.replace(/`([^`\n]+)`/g,'<code>$1</code>');
   t=t.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
   return t;}
+function hhmm(){return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+function whoTag(role){return '<span class="who">'+(role==='user'?'PURO':'SC-NEXUS')+'<span class="ts">'+hhmm()+'</span></span>';}
+function addCopy(bubble){var pres=bubble.querySelectorAll('pre');pres.forEach(function(pre){if(pre.nextSibling&&pre.nextSibling.className==='cc-copy')return;var b=document.createElement('button');b.className='cc-copy';b.textContent='COPY';b.addEventListener('click',function(){try{navigator.clipboard.writeText(pre.innerText);}catch(e){}b.textContent='COPIED';setTimeout(function(){b.textContent='COPY';},1200);});pre.parentNode.insertBefore(b,pre.nextSibling);});}
 function addMsg(role,text){var d=document.createElement('div');d.className='msg '+(role==='user'?'user':'ai');
-  d.innerHTML='<span class="who">'+(role==='user'?'PURO':'SC-NEXUS')+'</span>'+(role==='user'?esc(text):mdToHtml(text));
+  d.innerHTML=whoTag(role)+(role==='user'?esc(text):mdToHtml(text));
   aiLog.appendChild(d);aiLog.scrollTop=aiLog.scrollHeight;return d;}
 
 function runAiBoot(done){
   var ov=document.getElementById('aiBoot'),logEl=document.getElementById('aiBootLog'),bar=document.getElementById('aiBootBar'),pctEl=document.getElementById('aiBootPct');
-  document.getElementById('aiBootEmb').innerHTML=EMB;ov.classList.add('on');logEl.textContent='';bar.style.width='0%';pctEl.textContent='0%';
-  var lines=['> INITIALIZING SC-NEXUS AI CORE...','> LOADING NEURAL SUBSTRATE............. OK','> SYNAPTIC ROUTING.................... OK','> DISTRIBUTED EXECUTION LAYER......... OK','> MOUNTING MODEL INTERFACE............ OK','> SECURE CHANNEL / LOCAL VAULT........ OK','> VOICE SYNTH ENGINE.................. OK','> ESTABLISHING LINK...','> SC-NEXUS ONLINE'];
-  var i=0,shown=[];try{boom(0.5);}catch(e){}
-  var iv=setInterval(function(){
-    if(i<lines.length){shown.push(lines[i]);i++;logEl.textContent=shown.join('\n');try{tick(1100+Math.random()*500,0.05,0.02);}catch(e){}}
-    var pct=Math.min(100,Math.round((i/lines.length)*100));bar.style.width=pct+'%';pctEl.textContent=pct+'%';
-    if(i>=lines.length){clearInterval(iv);setTimeout(function(){try{powerup();flash();}catch(e){}ov.classList.remove('on');done&&done();},420);}
-  },230);}
+  document.getElementById('aiBootEmb').innerHTML=EMB;ov.classList.add('on');logEl.innerHTML='';bar.style.width='0%';pctEl.textContent='0%';
+  function hx(n){var s='';for(var i=0;i<n;i++)s+='0123456789ABCDEF'[(Math.random()*16)|0];return s;}
+  var lines=['> ONYX_ONI // SC-NEXUS AI CORE','> BIOS HANDSHAKE 0x'+hx(8)+'............ OK','> LOADING NEURAL SUBSTRATE............. OK','> SYNAPTIC ROUTING MATRIX............. OK','> DISTRIBUTED EXECUTION LAYER......... OK','> MOUNTING MODEL INTERFACE............ OK','> SECURE CHANNEL / LOCAL VAULT........ OK','> MEM MAP 0x'+hx(6)+' <-> 0x'+hx(6)+'...... OK','> VOICE SYNTH ENGINE.................. OK','> NEURAL LINK HANDSHAKE............... OK','> ESTABLISHING LINK...','> SC-NEXUS ONLINE'];
+  var li=0,ci=0,txt='';try{boom(0.5);}catch(e){}
+  function type(){
+    if(li>=lines.length){bar.style.width='100%';pctEl.textContent='100%';logEl.textContent=txt;setTimeout(function(){try{powerup();flash();glitch();}catch(e){}ov.classList.remove('on');done&&done();},430);return;}
+    var line=lines[li];
+    if(ci<line.length){txt+=line[ci++];logEl.innerHTML=esc(txt)+'<span class="tw-caret"></span>';logEl.scrollTop=logEl.scrollHeight;if(ci%2===0){try{tick(1300+Math.random()*500,0.028,0.014);}catch(e){}}setTimeout(type,7+Math.random()*11);}
+    else{txt+='\n';li++;ci=0;var pct=Math.min(100,Math.round(li/lines.length*100));bar.style.width=pct+'%';pctEl.textContent=pct+'%';setTimeout(type,65);}
+  }
+  type();}
 function openAI(){show('scrAI');document.getElementById('aiVoiceToggle').textContent='VOICE: '+(CFG.voiceOn?'ON':'OFF');
   var wb=document.getElementById('aiWeb');wb.textContent='WEB: '+(webOn?'ON':'OFF');wb.style.color=webOn?'#4eff8a':'';
   runAiBoot(function(){
@@ -761,11 +785,13 @@ var busy=false;
 function sendMsg(){if(busy)return;var inp=document.getElementById('aiInput');var text=(inp.value||'').trim();if(!text)return;
   inp.value='';inp.style.height='auto';addMsg('user',text);history.push({role:'user',content:text});
   var msgs=[];if(CFG.sys)msgs.push({role:'system',content:CFG.sys});msgs=msgs.concat(history.slice(-20));
-  busy=true;thinking=true;setStatus('THINKING');var bubble=addMsg('ai',''),acc='';
-  aiComplete(msgs,function(delta,fullSoFar){acc=fullSoFar;bubble.innerHTML='<span class="who">SC-NEXUS</span>'+mdToHtml(acc);aiLog.scrollTop=aiLog.scrollHeight;},
+  busy=true;thinking=true;setStatus('THINKING');var bubble=addMsg('ai',''),acc='',who=whoTag('ai');
+  bubble.innerHTML=who+'<span class="think">processing<span class="dots"></span></span>';
+  aiComplete(msgs,function(delta,fullSoFar){acc=fullSoFar;bubble.innerHTML=who+mdToHtml(acc)+'<span class="tw-caret"></span>';aiLog.scrollTop=aiLog.scrollHeight;},
     function(full,errm){busy=false;thinking=false;setStatus('ONLINE');
-      if(errm){bubble.innerHTML='<span class="who">SC-NEXUS</span><span class="bad">'+esc(errm)+'</span>';return;}
-      acc=full||acc;bubble.innerHTML='<span class="who">SC-NEXUS</span>'+mdToHtml(acc);history.push({role:'assistant',content:acc});aiLog.scrollTop=aiLog.scrollHeight;
+      if(errm){bubble.innerHTML=who+'<span class="bad">'+esc(errm)+'</span>';return;}
+      acc=full||acc;bubble.innerHTML=who+mdToHtml(acc);addCopy(bubble);history.push({role:'assistant',content:acc});aiLog.scrollTop=aiLog.scrollHeight;
+      try{tick(760,0.12,0.14,'sine');setTimeout(function(){tick(1010,0.1,0.14,'sine');},90);}catch(e){}
       speak(acc.replace(/```[\s\S]*?```/g,' code block ').replace(/[*#`>_~]/g,''));});}
 document.getElementById('aiSend').addEventListener('click',sendMsg);
 var aiInputEl=document.getElementById('aiInput');
