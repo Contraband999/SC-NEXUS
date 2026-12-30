@@ -348,7 +348,7 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
   <!-- AI TERMINAL -->
   <div class="screen" id="scrAI">
     <div class="scr-top"><span>SC-NEXUS // AI CORE</span>
-      <span class="grp"><button class="lock" id="aiVoiceToggle">VOICE: ON</button><button class="lock" id="aiSettings">SETTINGS</button><button class="lock" id="aiLock">LOCK</button></span>
+      <span class="grp"><button class="lock" id="aiWeb">WEB: OFF</button><button class="lock" id="aiVoiceToggle">VOICE: ON</button><button class="lock" id="aiSettings">SETTINGS</button><button class="lock" id="aiLock">LOCK</button></span>
     </div>
     <div id="aiBoot"><div class="abx">
       <svg class="abx-emb" viewBox="0 0 100 100" id="aiBootEmb"></svg>
@@ -653,11 +653,12 @@ function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 (function(){CFG.provider=lsGet('scx_prov','openai');CFG.base=lsGet('scx_base','');CFG.model=lsGet('scx_model','');CFG.key=lsGet('scx_key','');
   CFG.sys=lsGet('scx_sys',"You are SC-NEXUS, Puro's personal AI assistant. Be direct, sharp and genuinely helpful. Answer fully and get things done without hand-holding.");
   CFG.rate=parseFloat(lsGet('scx_rate','1'))||1;CFG.pitch=parseFloat(lsGet('scx_pitch','1'))||1;CFG.voiceName=lsGet('scx_voice','');CFG.voiceOn=lsGet('scx_voiceon','1')==='1';})();
+var webOn=lsGet('scx_web','0')==='1';
 
 /* ---- TTS ---- */
 var speaking=false,thinking=false;
 function setStatus(s){var el=document.getElementById('aiStatus');if(el)el.textContent=s;}
-function speak(text){if(!CFG.voiceOn||!window.speechSynthesis||!text)return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);var vs=speechSynthesis.getVoices();if(CFG.voiceName){for(var i=0;i<vs.length;i++){if(vs[i].name===CFG.voiceName){u.voice=vs[i];break;}}}u.rate=CFG.rate;u.pitch=CFG.pitch;u.onstart=function(){speaking=true;setStatus('SPEAKING');};u.onend=function(){speaking=false;setStatus('ONLINE');};speechSynthesis.speak(u);}catch(e){}}
+function speak(text){if(!CFG.voiceOn||!window.speechSynthesis||!text)return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);var vs=speechSynthesis.getVoices();var i;if(CFG.voiceName){for(i=0;i<vs.length;i++){if(vs[i].name===CFG.voiceName){u.voice=vs[i];break;}}}if(!u.voice){for(i=0;i<vs.length;i++){if(/^en/i.test(vs[i].lang)){u.voice=vs[i];break;}}}u.rate=CFG.rate;u.pitch=CFG.pitch;u.onstart=function(){speaking=true;setStatus('SPEAKING');};u.onend=function(){speaking=false;setStatus('ONLINE');};speechSynthesis.speak(u);}catch(e){}}
 
 /* ---- chat log + markdown-lite ---- */
 var aiLog=document.getElementById('aiLog');
@@ -682,6 +683,7 @@ function runAiBoot(done){
     if(i>=lines.length){clearInterval(iv);setTimeout(function(){try{powerup();flash();}catch(e){}ov.classList.remove('on');done&&done();},420);}
   },230);}
 function openAI(){show('scrAI');document.getElementById('aiVoiceToggle').textContent='VOICE: '+(CFG.voiceOn?'ON':'OFF');
+  var wb=document.getElementById('aiWeb');wb.textContent='WEB: '+(webOn?'ON':'OFF');wb.style.color=webOn?'#4eff8a':'';
   runAiBoot(function(){
     if(!aiLog.children.length){addMsg('ai',CFG.key?'SC-NEXUS online. What do you need?':'SC-NEXUS online. Open SETTINGS and connect a model to begin.');}
     setTimeout(function(){var ip=document.getElementById('aiInput');if(ip)ip.focus();},60);
@@ -709,12 +711,15 @@ document.getElementById('setRate').addEventListener('input',function(){CFG.rate=
 document.getElementById('setPitch').addEventListener('input',function(){CFG.pitch=parseFloat(this.value);lsSet('scx_pitch',this.value);});
 document.getElementById('voiceTest').addEventListener('click',function(){speak('SC-NEXUS voice online.');});
 document.getElementById('aiVoiceToggle').addEventListener('click',function(){CFG.voiceOn=!CFG.voiceOn;lsSet('scx_voiceon',CFG.voiceOn?'1':'0');this.textContent='VOICE: '+(CFG.voiceOn?'ON':'OFF');if(!CFG.voiceOn&&window.speechSynthesis)speechSynthesis.cancel();});
+document.getElementById('aiWeb').addEventListener('click',function(){webOn=!webOn;lsSet('scx_web',webOn?'1':'0');this.textContent='WEB: '+(webOn?'ON':'OFF');this.style.color=webOn?'#4eff8a':'';
+  if(webOn&&CFG.provider!=='openrouter'){addMsg('ai','Web search is live only on OpenRouter (it appends :online to your model). Switch provider to OpenRouter in SETTINGS to use it.');}});
 
 /* ---- API client (OpenAI-compatible + Anthropic, streaming) ---- */
 function providerCfg(){var p=CFG.provider,base=CFG.base,model=CFG.model;
   if(p==='openai')base=base||'https://api.openai.com/v1';
   else if(p==='openrouter')base=base||'https://openrouter.ai/api/v1';
   else if(p==='anthropic')base=base||'https://api.anthropic.com';
+  if(webOn&&p==='openrouter'&&model&&!/:online$/.test(model))model=model+':online';
   return {p:p,base:(base||'').replace(/\/$/,''),model:model};}
 function streamSSE(resp,onData,onEnd){var reader=resp.body.getReader(),dec=new TextDecoder(),buf='';
   function pump(){return reader.read().then(function(res){if(res.done){onEnd();return;}buf+=dec.decode(res.value,{stream:true});var lines=buf.split('\n');buf=lines.pop();
