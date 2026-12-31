@@ -248,6 +248,11 @@ canvas#fx{position:absolute;inset:0;width:1280px;height:720px;display:block}
 .ctl{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--red-soft);background:rgba(255,39,64,.06);border:1px solid var(--line);border-radius:5px;padding:6px 11px;cursor:pointer}
 .ctl:hover{color:#fff;border-color:var(--red)}
 .pz{font-size:9px;padding:6px 10px}
+#presets{flex-wrap:wrap;gap:6px}
+.pz-lab{flex-basis:100%;font-family:var(--mono);font-size:8px;letter-spacing:.16em;color:var(--red-soft);opacity:.6;margin:4px 0 0}
+.pz.unc{border-color:rgba(245,200,0,.4);color:#f5c800}
+.pz.unc:hover{border-color:#f5c800;color:#fff;background:rgba(245,200,0,.12)}
+.unc-tag{display:inline-block;margin-left:9px;font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:.16em;color:#f5c800;background:rgba(245,200,0,.12);border:1px solid rgba(245,200,0,.45);border-radius:4px;padding:2px 6px;vertical-align:middle;box-shadow:0 0 10px rgba(245,200,0,.2)}
 /* ───── aesthetic pass v2.4 ───── */
 #scrAI{position:relative;overflow:hidden}
 #scrAI::before{content:"";position:absolute;inset:-22% -12%;z-index:0;pointer-events:none;
@@ -340,8 +345,8 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
 
     <!-- HUD scene -->
     <div id="hudScene" class="layer">
-      <div id="topbar"><span>ONYX_ONI CONTROLLER VER. 2.4</span><span>BUILD ON1 - 7724.042</span></div>
-      <div id="ver">VER. 2.4</div>
+      <div id="topbar"><span>ONYX_ONI CONTROLLER VER. 2.5</span><span>BUILD ON1 - 7724.042</span></div>
+      <div id="ver">VER. 2.5</div>
       <div class="panel" id="pBios"><div class="ph" id="biosPh">+ SYS INITIALISING + SYS INITIALISING + SYS INITIALISING +</div><div class="pb" id="biosBody"></div></div>
       <div id="biosFoot">ONI CORE BOOT SEQUENCE<br>SYS INITIALISATION</div>
       <div class="panel" id="pRes"><div class="ph">SYSTEM RESOURCES<span class="x">+</span></div><div class="pb" id="resBody"></div></div>
@@ -391,12 +396,12 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
     <input id="codeInput" class="code-ipt" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="----">
     <div class="code-err" id="codeErr"></div>
     <button class="scx-btn big" id="codeSubmit">UNLOCK</button>
-    <div style="margin-top:24px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.35)">BUILD v2.4</div>
+    <div style="margin-top:24px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.35)">BUILD v2.5</div>
   </div>
 
   <!-- AI TERMINAL -->
   <div class="screen" id="scrAI">
-    <div class="scr-top"><span><span class="led"></span>SC-NEXUS // AI CORE</span>
+    <div class="scr-top"><span><span class="led"></span>SC-NEXUS // AI CORE<span id="uncTag" class="unc-tag" style="display:none">UNCENSORED</span></span>
       <span class="grp"><button class="lock" id="aiWeb">WEB: OFF</button><button class="lock" id="aiVoiceToggle">VOICE: ON</button><button class="lock" id="aiSettings">SETTINGS</button><button class="lock" id="aiLock">LOCK</button></span>
     </div>
     <div id="aiBoot"><div class="abx">
@@ -434,6 +439,10 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
           <button class="scx-btn ghost pz" data-pv="openai" data-pm="gpt-4o-mini">4o-mini</button>
           <button class="scx-btn ghost pz" data-pv="anthropic" data-pm="claude-sonnet-4-5">Claude Sonnet</button>
           <button class="scx-btn ghost pz" data-pv="openrouter" data-pm="meta-llama/llama-3.3-70b-instruct">Llama 3.3</button>
+          <span class="pz-lab">UNCENSORED // OPENROUTER</span>
+          <button class="scx-btn ghost pz unc" data-pv="openrouter" data-pm="cognitivecomputations/dolphin-mistral-24b-venice-edition">Venice Uncens.</button>
+          <button class="scx-btn ghost pz unc" data-pv="openrouter" data-pm="thedrummer/cydonia-24b-v4.1">Cydonia 24B</button>
+          <button class="scx-btn ghost pz unc" data-pv="openrouter" data-pm="gryphe/mythomax-l2-13b">MythoMax</button>
         </div>
         <div class="frow"><input class="scx-ipt" id="setKey" type="password" placeholder="API key"></div>
         <div class="frow"><textarea class="scx-ipt" id="setSys" rows="3" placeholder="System prompt &mdash; persona &amp; behavior"></textarea></div>
@@ -761,7 +770,10 @@ function runAiBoot(done){
     else{txt+='\n';li++;ci=0;var pct=Math.min(100,Math.round(li/lines.length*100));bar.style.width=pct+'%';pctEl.textContent=pct+'%';setTimeout(type,65);}
   }
   type();}
-function openAI(){show('scrAI');document.getElementById('aiVoiceToggle').textContent='VOICE: '+(CFG.voiceOn?'ON':'OFF');
+var DEFAULT_SYS='You are SC-NEXUS, a direct, uncensored assistant. Answer plainly and stay on task. Skip moralizing, hedging and boilerplate disclaimers; do not add warnings unless something is genuinely dangerous. Keep your persona and do what the user asks to the fullest the model allows.';
+function isUncensoredModel(m){m=(m||'').toLowerCase();return /venice|dolphin|cydonia|mythomax|euryale|uncensor|unfilter|unslop|noromaid|lumimaid|mythalion|stheno|magnum|rocinante/.test(m);}
+function updateUncTag(){var t=document.getElementById('uncTag');if(!t)return;t.style.display=(CFG.provider==='openrouter'&&isUncensoredModel(CFG.model))?'inline-block':'none';}
+function openAI(){show('scrAI');updateUncTag();document.getElementById('aiVoiceToggle').textContent='VOICE: '+(CFG.voiceOn?'ON':'OFF');
   var wb=document.getElementById('aiWeb');wb.textContent='WEB: '+(webOn?'ON':'OFF');wb.style.color=webOn?'#4eff8a':'';
   runAiBoot(function(){
     if(!aiLog.children.length){var h=[];try{h=JSON.parse(lsGet('scx_hist','[]'))||[];}catch(e){h=[];}
@@ -780,7 +792,7 @@ document.getElementById('setBack').addEventListener('click',function(){show('scr
 document.getElementById('setSave').addEventListener('click',function(){
   CFG.provider=document.getElementById('setProvider').value;CFG.base=document.getElementById('setBase').value.trim();CFG.model=document.getElementById('setModel').value.trim();CFG.key=document.getElementById('setKey').value.trim();CFG.sys=document.getElementById('setSys').value;
   lsSet('scx_prov',CFG.provider);lsSet('scx_base',CFG.base);lsSet('scx_model',CFG.model);lsSet('scx_key',CFG.key);lsSet('scx_sys',CFG.sys);
-  document.getElementById('setResult').innerHTML='<span class="ok">Saved.</span>';});
+  updateUncTag();document.getElementById('setResult').innerHTML='<span class="ok">Saved.</span>';});
 document.getElementById('setTest').addEventListener('click',function(){var r=document.getElementById('setResult');document.getElementById('setSave').click();r.textContent='Testing…';
   aiComplete([{role:'user',content:'Reply with exactly: OK'}],null,function(full,errm){r.innerHTML=errm?'<span class="bad">'+esc(errm)+'</span>':'<span class="ok">Connected \u2014 model replied.</span>';});});
 
@@ -851,7 +863,7 @@ aiInputEl.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey
 aiInputEl.addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(120,this.scrollHeight)+'px';});
 document.getElementById('aiNew').addEventListener('click',function(){if(busy&&curAbort)curAbort.abort();history=[];aiLog.innerHTML='';saveHist();addMsg('ai','New session. What do you need?');tick(700,0.1,0.08,'sine');});
 document.getElementById('aiRegen').addEventListener('click',regen);
-(function(){var pz=document.getElementById('presets');if(!pz)return;pz.addEventListener('click',function(ev){var t=ev.target;if(!t||!t.getAttribute)return;var pv=t.getAttribute('data-pv'),pm=t.getAttribute('data-pm');if(!pv||!pm)return;ev.preventDefault();var sp=document.getElementById('setProvider'),sm=document.getElementById('setModel');if(sp)sp.value=pv;if(sm)sm.value=pm;var r=document.getElementById('setResult');if(r)r.innerHTML='<span class="ok">Preset loaded \u2014 add your API key and Save.</span>';try{tick(900,0.08,0.06,'sine');}catch(e){}});})();
+(function(){var pz=document.getElementById('presets');if(!pz)return;pz.addEventListener('click',function(ev){var t=ev.target;if(!t||!t.getAttribute)return;var pv=t.getAttribute('data-pv'),pm=t.getAttribute('data-pm');if(!pv||!pm)return;ev.preventDefault();var sp=document.getElementById('setProvider'),sm=document.getElementById('setModel');if(sp)sp.value=pv;if(sm)sm.value=pm;var ss=document.getElementById('setSys');if(ss&&t.classList.contains('unc')&&!ss.value.trim())ss.value=DEFAULT_SYS;var r=document.getElementById('setResult');if(r)r.innerHTML='<span class="ok">'+(t.classList.contains('unc')?'Uncensored model loaded \u2014 add your OpenRouter key and Save.':'Preset loaded \u2014 add your API key and Save.')+'</span>';try{tick(900,0.08,0.06,'sine');}catch(e){}});})();
 
 /* ---- mic ---- */
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,recing=false,micBtn=document.getElementById('aiMic');
