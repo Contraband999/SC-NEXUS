@@ -248,6 +248,11 @@ canvas#fx{position:absolute;inset:0;width:1280px;height:720px;display:block}
 .ctl{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--red-soft);background:rgba(255,39,64,.06);border:1px solid var(--line);border-radius:5px;padding:6px 11px;cursor:pointer}
 .ctl:hover{color:#fff;border-color:var(--red)}
 .pz{font-size:9px;padding:6px 10px}
+.lock.rld{font-size:14px;line-height:1;padding:4px 9px}
+.lock.rld:active{transform:rotate(180deg);transition:transform .3s}
+.corner-rld{position:absolute;top:12px;right:14px;z-index:62;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:rgba(255,39,64,.08);color:var(--red-soft);font-size:16px;line-height:1;cursor:pointer;transition:color .18s,border-color .18s,transform .35s}
+.corner-rld:hover{color:#fff;border-color:var(--red)}
+.corner-rld:active{transform:rotate(180deg)}
 #presets{flex-wrap:wrap;gap:6px}
 .pz-lab{flex-basis:100%;font-family:var(--mono);font-size:8px;letter-spacing:.16em;color:var(--red-soft);opacity:.6;margin:4px 0 0}
 .pz.unc{border-color:rgba(245,200,0,.4);color:#f5c800}
@@ -345,8 +350,8 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
 
     <!-- HUD scene -->
     <div id="hudScene" class="layer">
-      <div id="topbar"><span>ONYX_ONI CONTROLLER VER. 2.6</span><span>BUILD ON1 - 7724.042</span></div>
-      <div id="ver">VER. 2.6</div>
+      <div id="topbar"><span>ONYX_ONI CONTROLLER VER. 2.7</span><span>BUILD ON1 - 7724.042</span></div>
+      <div id="ver">VER. 2.7</div>
       <div class="panel" id="pBios"><div class="ph" id="biosPh">+ SYS INITIALISING + SYS INITIALISING + SYS INITIALISING +</div><div class="pb" id="biosBody"></div></div>
       <div id="biosFoot">ONI CORE BOOT SEQUENCE<br>SYS INITIALISATION</div>
       <div class="panel" id="pRes"><div class="ph">SYSTEM RESOURCES<span class="x">+</span></div><div class="pb" id="resBody"></div></div>
@@ -381,6 +386,7 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
 
   <div id="flash"></div>
   <div id="glitchOv"></div>
+  <button id="bootRefresh" class="corner-rld" title="Reload latest">⟳</button>
   <div id="hint">MADE BY PURO &lt;3 &nbsp;//&nbsp; SC-NEXUS</div>
 </div><!--/stage-->
 </div><!--/scaler-->
@@ -396,13 +402,13 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
     <input id="codeInput" class="code-ipt" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="----">
     <div class="code-err" id="codeErr"></div>
     <button class="scx-btn big" id="codeSubmit">UNLOCK</button>
-    <div style="margin-top:24px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.35)">BUILD v2.6</div>
+    <div style="margin-top:24px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.35)">BUILD v2.7</div>
   </div>
 
   <!-- AI TERMINAL -->
   <div class="screen" id="scrAI">
     <div class="scr-top"><span><span class="led"></span>SC-NEXUS // AI CORE<span id="uncTag" class="unc-tag" style="display:none">UNCENSORED</span></span>
-      <span class="grp"><button class="lock" id="aiWeb">WEB: OFF</button><button class="lock" id="aiVoiceToggle">VOICE: ON</button><button class="lock" id="aiSettings">SETTINGS</button><button class="lock" id="aiLock">LOCK</button></span>
+      <span class="grp"><button class="lock rld" id="aiRefresh" title="Reload latest">⟳</button><button class="lock" id="aiWeb">WEB: OFF</button><button class="lock" id="aiVoiceToggle">VOICE: ON</button><button class="lock" id="aiSettings">SETTINGS</button><button class="lock" id="aiLock">LOCK</button></span>
     </div>
     <div id="aiBoot"><div class="abx">
       <svg class="abx-emb" viewBox="0 0 100 100" id="aiBootEmb"></svg>
@@ -866,6 +872,9 @@ aiInputEl.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey
 aiInputEl.addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(120,this.scrollHeight)+'px';});
 document.getElementById('aiNew').addEventListener('click',function(){if(busy&&curAbort)curAbort.abort();history=[];aiLog.innerHTML='';saveHist();addMsg('ai','New session. What do you need?');tick(700,0.1,0.08,'sine');});
 document.getElementById('aiRegen').addEventListener('click',regen);
+function hardReload(){try{location.replace(location.pathname+'?v='+Date.now());}catch(e){location.reload();}}
+var _rb=document.getElementById('aiRefresh');if(_rb)_rb.addEventListener('click',hardReload);
+var _bb=document.getElementById('bootRefresh');if(_bb)_bb.addEventListener('click',function(e){e.stopPropagation();hardReload();});
 (function(){var pz=document.getElementById('presets');if(!pz)return;pz.addEventListener('click',function(ev){var t=ev.target;if(!t||!t.getAttribute)return;var pv=t.getAttribute('data-pv'),pm=t.getAttribute('data-pm');if(!pv||!pm)return;ev.preventDefault();var sp=document.getElementById('setProvider'),sm=document.getElementById('setModel');if(sp)sp.value=pv;if(sm)sm.value=pm;var ss=document.getElementById('setSys');if(ss&&t.classList.contains('unc')&&!ss.value.trim())ss.value=DEFAULT_SYS;var r=document.getElementById('setResult');if(r)r.innerHTML='<span class="ok">'+(t.classList.contains('unc')?'Uncensored model loaded \u2014 add your OpenRouter key and Save.':'Preset loaded \u2014 add your API key and Save.')+'</span>';try{tick(900,0.08,0.06,'sine');}catch(e){}});})();
 
 /* ---- mic ---- */
