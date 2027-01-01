@@ -403,7 +403,7 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
     <input id="codeInput" class="code-ipt" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="----">
     <div class="code-err" id="codeErr"></div>
     <button class="scx-btn big" id="codeSubmit">UNLOCK</button>
-    <div style="margin-top:24px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.35)">BUILD v2.8</div>
+    <div style="margin-top:24px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.35)">BUILD v2.9</div>
   </div>
 
   <!-- AI TERMINAL -->
@@ -464,7 +464,7 @@ textarea.scx-ipt{resize:vertical;width:100%;font-family:var(--mono);line-height:
         <div class="frow"><span class="note" style="margin:0">Rate</span><input type="range" id="setRate" min="0.5" max="1.6" step="0.1" value="1"><span class="note" style="margin:0">Pitch</span><input type="range" id="setPitch" min="0.5" max="1.6" step="0.1" value="1"></div>
         <div class="frow"><button class="scx-btn ghost" id="voiceTest">Test voice</button></div></div>
 
-      <div class="card" id="codesCard"><div class="cut"></div><h3>Access codes</h3><p class="note"><span class="builtin">0653</span> is built-in and always active. Add, disable or delete the rest. (Operator only.)</p>
+      <div class="card" id="codesCard"><div class="cut"></div><h3>Access codes</h3><p class="note">The built-in operator code is always active. Add, disable or delete the rest. (Operator only.)</p>
         <div class="frow"><input class="scx-ipt" id="passNew" placeholder="New access code&hellip;" maxlength="32"><button class="scx-btn" id="passAdd">Add</button></div>
         <div class="res" id="passResult"></div>
         <div class="list" id="passList"><p class="note">Loading&hellip;</p></div></div>
@@ -718,7 +718,17 @@ stage.addEventListener('click',stageTap);
 
 /* ================= SC-NEXUS AI CORE ================= */
 var FB='https://device-scan-8898e-default-rtdb.firebaseio.com/';
-var BUILTIN='0653';
+var BUILTIN=null;
+// Built-in codes are kept only as slow, salted hashes. A code becomes known to the page
+// only after someone types the right one; scLearn() must run before comparing.
+var _SCK={'a55a17973b7a2f019fcbf789267a45536fabbacaa0bb430ea72306609711ec80':function(v){BUILTIN=v;}};
+function scLearn(v){
+  if(!v)return Promise.resolve();
+  var salt=new Uint8Array('5b58458aaa1f1482f1f17e7b5261f7de'.match(/../g).map(function(h){return parseInt(h,16);}));
+  return crypto.subtle.importKey('raw',new TextEncoder().encode(v),'PBKDF2',false,['deriveBits'])
+    .then(function(k){return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:salt,iterations:600000},k,256);})
+    .then(function(b){var h=Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('');if(_SCK[h])_SCK[h](v);});
+}
 var currentCode='';
 function fj(p){return FB+p+'.json';}
 function gj(p){return fetch(fj(p)).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
@@ -730,8 +740,8 @@ document.getElementById('gateEmblem').innerHTML=EMB;
 function show(id){document.querySelectorAll('#hub .screen').forEach(function(s){s.classList.remove('on');});document.getElementById(id).classList.add('on');}
 
 /* ---- ACCESS GATE ---- */
-function validScLink(code){if(code===BUILTIN)return Promise.resolve(true);
-  return gj('_scnexus/passwords').then(function(d){return arrOf(d).some(function(e){var c=(e&&e.code!=null)?e.code:e;return String(c)===code&&!(e&&e.disabled===true);});});}
+function validScLink(code){return scLearn(code).then(function(){if(code===BUILTIN)return true;
+  return gj('_scnexus/passwords').then(function(d){return arrOf(d).some(function(e){var c=(e&&e.code!=null)?e.code:e;return String(c)===code&&!(e&&e.disabled===true);});});});}
 function doGate(){var v=(document.getElementById('codeInput').value||'').trim(),err=document.getElementById('codeErr');if(!v){err.textContent='ENTER A CODE';return;}
   err.textContent='CHECKING…';validScLink(v).then(function(ok){if(ok){currentCode=v;err.textContent='';try{powerup();flash();}catch(e){}openAI();}else{err.textContent='ACCESS DENIED';try{tick(150,0.22,0.22,'sawtooth');}catch(e){}}});}
 document.getElementById('codeSubmit').addEventListener('click',doGate);
@@ -944,15 +954,15 @@ else{micBtn.addEventListener('click',function(){if(recing){rec&&rec.stop();retur
   }
   loop();})();
 
-/* ---- ACCESS CODES (operator = entered with 0653) ---- */
+/* ---- ACCESS CODES (operator = entered with the built-in code) ---- */
 function withPass(fn){gj('_scnexus/passwords').then(function(d){fn(arrOf(d));});}
 function loadPass(){var el=document.getElementById('passList');gj('_scnexus/passwords').then(function(d){var a=arrOf(d);
-  var bi='<div class="li"><span class="mono builtin">'+BUILTIN+'</span><span class="tag2">BUILT-IN</span><span class="mut">always active</span></div>';
+  var bi='<div class="li"><span class="mono builtin">&bull;&bull;&bull;&bull;</span><span class="tag2">BUILT-IN</span><span class="mut">always active</span></div>';
   var rows=a.map(function(e,i){var off=e&&e.disabled===true;var code=(e&&e.code!=null)?e.code:e;var col=off?'#ff6b6b':'#4eff8a';
     return '<div class="li"><span class="mono" style="color:'+col+'">'+esc(code)+'</span><span class="mut">'+(off?'Disabled':'Active')+'</span><button class="scx-btn ghost" data-ptog="'+i+'">'+(off?'Enable':'Disable')+'</button><button class="scx-btn ghost" data-prm="'+i+'">Delete</button></div>';}).join('');
   el.innerHTML=bi+(rows||'<p class="note" style="margin-top:8px">No extra codes yet.</p>');});}
 document.getElementById('passAdd').addEventListener('click',function(){var inp=document.getElementById('passNew'),v=(inp.value||'').trim(),r=document.getElementById('passResult');if(!v)return;
-  if(v===BUILTIN){r.innerHTML='<span class="bad">0653 is the built-in code.</span>';return;}
+  if(v===BUILTIN){r.innerHTML='<span class="bad">That is the built-in code.</span>';return;}
   withPass(function(a){if(a.some(function(e){return String((e&&e.code!=null)?e.code:e)===v;})){r.innerHTML='<span class="bad">That code already exists.</span>';return;}a.push({code:v,disabled:false});pj('_scnexus/passwords','PUT',a).then(function(){inp.value='';r.innerHTML='<span class="ok">Code added.</span>';loadPass();});});});
 document.getElementById('hub').addEventListener('click',function(ev){var t=ev.target;if(!t||!t.getAttribute)return;var a;
   if((a=t.getAttribute('data-ptog'))!=null){var i=+a;withPass(function(arr){if(arr[i]!=null){if(typeof arr[i]!=='object')arr[i]={code:arr[i]};arr[i].disabled=!(arr[i].disabled===true);pj('_scnexus/passwords','PUT',arr).then(loadPass);}});}
